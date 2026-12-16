@@ -66,9 +66,10 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
   const sceneRef        = useRef<HTMLDivElement>(null)   // perspective container
   const sphereRef       = useRef<HTMLDivElement>(null)   // rotates in 3D
   const itemRefs        = useRef<(HTMLDivElement | null)[]>([])
-  const overlayRef      = useRef<HTMLDivElement>(null)
-  const overlayImgRef   = useRef<HTMLImageElement>(null)
-  const overlayPanelRef = useRef<HTMLDivElement>(null)
+  const overlayRef        = useRef<HTMLDivElement>(null)
+  const overlayImgSlotRef = useRef<HTMLDivElement>(null)
+  const overlayImgRef     = useRef<HTMLImageElement>(null)
+  const overlayPanelRef   = useRef<HTMLDivElement>(null)
 
   const [detail, setDetail]         = useState<DetailState | null>(null)
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
@@ -317,15 +318,31 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
 
   // ── Animate overlay when `detail` state changes ──────────────────────────
   useEffect(() => {
-    if (!detail || !overlayRef.current || !overlayImgRef.current || !overlayPanelRef.current) return
+    if (!detail || !overlayRef.current || !overlayImgSlotRef.current || !overlayImgRef.current || !overlayPanelRef.current) return
 
     const rect = detail.originRect
     const overlayEl = overlayRef.current
+    const slotEl = overlayImgSlotRef.current
     const imgEl = overlayImgRef.current
     const panelEl = overlayPanelRef.current
 
-    overlayEl.style.display = 'flex'
+    const prevBodyOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    overlayEl.style.display = 'block'
     overlayEl.style.opacity = '0'
+    overlayEl.scrollTop = 0
+
+    // Compute compact image size so title & description start comfortably in view
+    const isMobile = window.innerWidth < 768
+    const maxImgH = Math.min(window.innerHeight * (isMobile ? 0.28 : 0.36), isMobile ? 210 : 340)
+    const tw = Math.min(window.innerWidth * (isMobile ? 0.90 : 0.82), maxImgH / 0.5625, isMobile ? 420 : 640)
+    const th = tw * 0.5625
+
+    slotEl.style.width = `${tw}px`
+    slotEl.style.height = `${th}px`
+
+    const targetRect = slotEl.getBoundingClientRect()
 
     // Set starting position at clicked thumbnail
     gsap.set(imgEl, {
@@ -342,33 +359,37 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     // Fade backdrop
     gsap.to(overlayEl, { opacity: 1, duration: 0.35, ease: 'power2.out' })
 
-    // Compute compact image size to leave ample space for title & details
-    const isMobile = window.innerWidth < 768
-    const maxImgH = Math.min(window.innerHeight * (isMobile ? 0.3 : 0.38), isMobile ? 220 : 360)
-    const tw = Math.min(window.innerWidth * (isMobile ? 0.88 : 0.82), maxImgH / 0.5625, isMobile ? 420 : 640)
-    const th = tw * 0.5625
-    const imgTop = isMobile ? Math.max(20, (window.innerHeight - (th + 220)) / 2.5) : Math.max(36, (window.innerHeight - (th + 240)) / 2.2)
-
     gsap.to(imgEl, {
-      left: (window.innerWidth - tw) / 2,
-      top: imgTop,
-      width: tw,
-      height: th,
+      left: targetRect.left,
+      top: targetRect.top,
+      width: targetRect.width,
+      height: targetRect.height,
       borderRadius: isMobile ? 14 : 20,
       duration: 0.7,
       ease: 'power3.inOut',
+      onComplete: () => {
+        // Place image back in document flow inside slotEl so it scrolls cleanly with text
+        gsap.set(imgEl, {
+          position: 'relative',
+          left: 'auto',
+          top: 'auto',
+          width: '100%',
+          height: '100%',
+          zIndex: 'auto',
+        })
+      },
     })
-
-    // Position text panel cleanly below the image
-    const panelTop = imgTop + th + 20
-    gsap.set(panelEl, { top: panelTop })
 
     // Slide up text details panel
     gsap.fromTo(
       panelEl,
-      { y: 30, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out', delay: 0.4 }
+      { y: 24, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out', delay: 0.35 }
     )
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow
+    }
   }, [detail])
 
   // ── Morph close ───────────────────────────────────────────────────────────
@@ -379,7 +400,20 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     const imgEl = overlayImgRef.current
     const panelEl = overlayPanelRef.current
 
-    gsap.to(panelEl, { y: 25, opacity: 0, duration: 0.22, ease: 'power2.in' })
+    gsap.killTweensOf([overlayEl, imgEl, panelEl])
+
+    // Snapshot current on-screen image rect (works from any scroll position) before morphing back
+    const curImgRect = imgEl.getBoundingClientRect()
+    gsap.set(imgEl, {
+      position: 'fixed',
+      left: curImgRect.left,
+      top: curImgRect.top,
+      width: curImgRect.width,
+      height: curImgRect.height,
+      zIndex: 60,
+    })
+
+    gsap.to(panelEl, { y: 20, opacity: 0, duration: 0.22, ease: 'power2.in' })
     gsap.to(imgEl, {
       left: r.left,
       top: r.top,
@@ -394,6 +428,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
           duration: 0.2,
           onComplete: () => {
             overlayEl.style.display = 'none'
+            document.body.style.overflow = ''
             setDetail(null)
             itemRefs.current.forEach(el => {
               if (el) {
@@ -547,45 +582,50 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
       {/* ── Morph Overlay ──────────────────────────────────────────────────── */}
       <div
         ref={overlayRef}
-        className="fixed inset-0 z-[9999] flex flex-col items-center justify-start pt-8 px-4 bg-black/90"
+        data-lenis-prevent
+        className="fixed inset-0 z-[9999] overflow-y-auto overscroll-contain touch-pan-y px-4 pt-14 sm:pt-16 pb-12 bg-black/90"
         style={{
           display: 'none',
           opacity: 0,
           WebkitBackdropFilter: 'blur(24px)',
           backdropFilter: 'blur(24px)',
+          WebkitOverflowScrolling: 'touch',
         }}
         onClick={e => { if (e.target === overlayRef.current) handleClose() }}
         role="dialog" aria-modal="true" aria-label={detail?.project.title ?? 'Project detail'}
       >
         <button
           onClick={handleClose}
-          className="absolute top-5 right-5 z-[70] p-2.5 rounded-full border border-white/20 bg-white/5 text-white hover:bg-white/15 transition-colors"
+          className="fixed top-4 right-4 sm:top-5 sm:right-5 z-[70] p-2.5 rounded-full border border-white/25 bg-neutral-900/80 text-white hover:bg-white/15 transition-colors backdrop-blur-md"
           aria-label="Close"
         >
           <X className="w-5 h-5" />
         </button>
 
         {detail && (
-          <img
-            ref={overlayImgRef}
-            src={detail.project.image || '/ponpes.webp'}
-            alt={detail.project.title}
-            draggable={false}
-            className="rounded-2xl object-cover shadow-[0_40px_120px_rgba(0,0,0,0.8)] pointer-events-none"
-            style={{ position: 'fixed', willChange: 'left,top,width,height' }}
-          />
-        )}
-
-        {detail && (
           <div
-            ref={overlayPanelRef}
-            className="absolute left-0 right-0 px-6 sm:px-10 py-4 pointer-events-auto"
-            style={{ opacity: 0 }}
+            className="min-h-full flex flex-col items-center justify-center py-2"
+            onClick={e => { if (e.target === e.currentTarget) handleClose() }}
           >
-            <div className="max-w-3xl mx-auto">
+            <div ref={overlayImgSlotRef} className="mx-auto shrink-0">
+              <img
+                ref={overlayImgRef}
+                src={detail.project.image || '/ponpes.webp'}
+                alt={detail.project.title}
+                draggable={false}
+                className="rounded-2xl object-cover shadow-[0_40px_120px_rgba(0,0,0,0.8)] pointer-events-none"
+                style={{ position: 'fixed', willChange: 'left,top,width,height' }}
+              />
+            </div>
+
+            <div
+              ref={overlayPanelRef}
+              className="relative w-full max-w-3xl mx-auto mt-6 px-2 sm:px-6 pb-6 pointer-events-auto"
+              style={{ opacity: 0 }}
+            >
               <p className="text-[10px] sm:text-[11px] font-mono uppercase tracking-widest text-neutral-400 mb-1">{detail.project.tags?.[0]}</p>
               <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white font-display tracking-tight mb-2 break-words leading-snug">{detail.project.title}</h2>
-              <p className="text-neutral-300 text-sm sm:text-base leading-relaxed mb-4 max-w-2xl">{detail.project.description}</p>
+              <p className="text-neutral-300 text-sm sm:text-base leading-relaxed mb-5 max-w-2xl">{detail.project.description}</p>
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex flex-wrap gap-2">
                   {detail.project.tags?.map(tag => (
@@ -594,7 +634,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
                 </div>
                 {detail.project.link && (
                   <a href={detail.project.link} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-white text-black px-5 py-2 rounded-full text-xs font-bold hover:bg-neutral-100 transition-colors shadow-lg ml-auto cursor-pointer"
+                    className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-xs font-bold hover:bg-neutral-100 transition-colors shadow-lg ml-auto cursor-pointer"
                     onClick={e => e.stopPropagation()}
                   >
                     View Project <ArrowUpRight className="w-3.5 h-3.5" />
