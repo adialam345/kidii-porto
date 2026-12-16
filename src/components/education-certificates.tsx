@@ -698,7 +698,7 @@ export function EducationCertificates({
       {/* ── Certificate Photo & PDF Document Modal Overlay ─────────────────── */}
       <div
         ref={certModalRef}
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85"
+        className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6 bg-black/90"
         style={{
           display: 'none',
           opacity: 0,

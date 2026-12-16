@@ -396,7 +396,10 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
             overlayEl.style.display = 'none'
             setDetail(null)
             itemRefs.current.forEach(el => {
-              if (el) gsap.to(el, { scale: 1, duration: 0.4, ease: 'power2.out' })
+              if (el) {
+                el.dataset.z = ''
+                gsap.to(el, { scale: 1, clearProps: 'zIndex', duration: 0.4, ease: 'power2.out' })
+              }
             })
           },
         })
@@ -412,7 +415,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
 
   return (
     <>
-      <section id="work" ref={sectionRef} className="relative py-12 sm:py-24 px-4 sm:px-6 overflow-hidden select-none">
+      <section id="work" ref={sectionRef} className="relative z-0 isolate py-12 sm:py-24 px-4 sm:px-6 overflow-hidden select-none">
         {/* Heading */}
         <div className="text-center mb-4 sm:mb-8">
           <span className="proj-label inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest text-neutral-500 mb-3">
@@ -544,7 +547,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
       {/* ── Morph Overlay ──────────────────────────────────────────────────── */}
       <div
         ref={overlayRef}
-        className="fixed inset-0 z-50 flex flex-col items-center justify-start pt-8 px-4 bg-black/85"
+        className="fixed inset-0 z-[9999] flex flex-col items-center justify-start pt-8 px-4 bg-black/90"
         style={{
           display: 'none',
           opacity: 0,
@@ -556,7 +559,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
       >
         <button
           onClick={handleClose}
-          className="absolute top-5 right-5 z-10 p-2.5 rounded-full border border-white/20 bg-white/5 text-white hover:bg-white/15 transition-colors"
+          className="absolute top-5 right-5 z-[70] p-2.5 rounded-full border border-white/20 bg-white/5 text-white hover:bg-white/15 transition-colors"
           aria-label="Close"
         >
           <X className="w-5 h-5" />
@@ -565,7 +568,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
         {detail && (
           <img
             ref={overlayImgRef}
-            src={detail.project.image || '/ponpes.png'}
+            src={detail.project.image || '/ponpes.webp'}
             alt={detail.project.title}
             draggable={false}
             className="rounded-2xl object-cover shadow-[0_40px_120px_rgba(0,0,0,0.8)] pointer-events-none"
