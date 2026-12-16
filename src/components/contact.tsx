@@ -42,7 +42,52 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
 
     const isMobileOrTouch = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
 
-    // ── 1. Morphing blob shape in background (desktop only; static fade on mobile to save GPU) ──
+    if (isMobileOrTouch) {
+      gsap.fromTo(
+        blobRef.current,
+        { opacity: 0, scale: 0.7 },
+        {
+          opacity: 1,
+          scale: 1,
+          duration: 0.6,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: sectionRef.current, start: 'top 95%', once: true },
+        }
+      )
+
+      gsap.set('.contact-char-1', { opacity: 0 })
+      gsap.set('.contact-line2', { opacity: 0 })
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: headingRef.current || sectionRef.current,
+          start: 'top 90%',
+          once: true,
+        },
+        defaults: { ease: 'power3.out' },
+      })
+
+      tl.fromTo(dividerRef.current, { scaleX: 0, transformOrigin: 'center' }, { scaleX: 1, duration: 0.35 }, 0)
+        .fromTo(
+          '.contact-char-1',
+          { y: 18, scale: 0.88, opacity: 0 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.4, stagger: 0.025, force3D: true },
+          0.04
+        )
+        .fromTo(
+          '.contact-line2',
+          { y: 18, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.45, force3D: true },
+          0.14
+        )
+        .fromTo(subRef.current, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35 }, 0.22)
+        .fromTo(btnRef.current, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.35 }, 0.28)
+        .fromTo('.contact-icon', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.04 }, 0.32)
+
+      return
+    }
+
+    // Desktop: morphing blob + full scatter & clipPath wipe
     const blobStates = [
       'polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)',
       'polygon(50% 0%, 85% 15%, 100% 50%, 85% 85%, 50% 100%, 15% 85%, 0% 50%, 15% 15%)',
@@ -51,7 +96,7 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
     ]
     let blobIdx = 0
     const morphBlob = () => {
-      if (isMobileOrTouch || !blobRef.current) return
+      if (!blobRef.current) return
       blobIdx = (blobIdx + 1) % blobStates.length
       gsap.to(blobRef.current, {
         clipPath: blobStates[blobIdx],
@@ -69,7 +114,7 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
         duration: 0.9,
         ease: 'power2.out',
         scrollTrigger: { trigger: sectionRef.current, start: 'top 95%', once: true },
-        onComplete: isMobileOrTouch ? undefined : morphBlob,
+        onComplete: morphBlob,
       }
     )
 
@@ -140,11 +185,10 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
   return (
     <section id="contact" ref={sectionRef} className="relative py-20 sm:py-32 px-4 sm:px-6 overflow-hidden">
 
-      {/* Morphing blob background decoration */}
+      {/* Soft radial glow decoration (zero GPU blur shader on mobile) */}
       <div
         ref={blobRef}
-        className="opacity-0 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-radial from-purple-600/12 via-indigo-500/6 to-transparent blur-2xl pointer-events-none"
-        style={{ clipPath: 'polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)' }}
+        className="opacity-0 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] sm:w-[500px] h-[420px] sm:h-[500px] bg-[radial-gradient(circle,rgba(147,51,234,0.14)_0%,rgba(99,102,241,0.06)_45%,transparent_72%)] md:blur-2xl pointer-events-none"
       />
 
       <div className="relative z-10 max-w-4xl mx-auto text-center flex flex-col items-center">

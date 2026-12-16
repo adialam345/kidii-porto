@@ -87,14 +87,14 @@ const preloadImages = Array.from(
 				const tl = gsap.timeline({
 					scrollTrigger: {
 						trigger: '#about',
-						start: 'top bottom',
-						// Finish early enough so the morph always lands completely before About centers in view
-						end: isTouchOrSmall ? 'top 62%' : 'top 45%',
-						scrub: isTouchOrSmall ? true : 0.5,
+						start: isTouchOrSmall ? 'top 98%' : 'top bottom',
+						// Finish cleanly before About enters the upper half of the viewport
+						end: isTouchOrSmall ? 'top 55%' : 'top 45%',
+						scrub: isTouchOrSmall ? 0.12 : 0.5,
 					},
 				});
 
-				// Pure GPU properties only (transform + opacity) — zero CSS color repaints during scroll
+				// Pure GPU properties only (transform + opacity) — linear scrub avoids sudden speed spikes
 				tl.fromTo(
 					origin,
 					{
@@ -108,7 +108,7 @@ const preloadImages = Array.from(
 						y: dy,
 						scale,
 						force3D: true,
-						ease: 'power2.inOut',
+						ease: isTouchOrSmall ? 'none' : 'power2.inOut',
 						duration: 0.9,
 					},
 					0
@@ -116,12 +116,12 @@ const preloadImages = Array.from(
 				.fromTo(
 					origin,
 					{ opacity: 0 },
-					{ opacity: 0.85, ease: 'power1.out', duration: 0.18 },
+					{ opacity: 0.85, ease: 'power1.out', duration: 0.2 },
 					0
 				)
 				// Smooth crossfade into the crisp in-flow emerald target text at destination
-				.to(origin, { opacity: 0, duration: 0.22, ease: 'power1.in' }, 0.72)
-				.to(targetText, { opacity: 1, duration: 0.25, ease: 'power1.out' }, 0.72);
+				.to(origin, { opacity: 0, duration: 0.25, ease: 'power1.in' }, 0.7)
+				.to(targetText, { opacity: 1, duration: 0.28, ease: 'power1.out' }, 0.7);
 
 				if (line) {
 					gsap.fromTo(
@@ -131,8 +131,8 @@ const preloadImages = Array.from(
 							opacity: 1,
 							scrollTrigger: {
 								trigger: '#about',
-								start: isTouchOrSmall ? 'top 78%' : 'top 60%',
-								end: isTouchOrSmall ? 'top 62%' : 'top 45%',
+								start: isTouchOrSmall ? 'top 72%' : 'top 60%',
+								end: isTouchOrSmall ? 'top 55%' : 'top 45%',
 								scrub: true,
 							},
 						}

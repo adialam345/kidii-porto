@@ -94,9 +94,11 @@ export const WavyBackground = ({
     };
 
     let delayTimer: number | undefined;
+    let scrollPauseTimer: number | undefined;
+    let isScrolling = false;
 
     const render = (now = 0) => {
-      if (!ctx || !isVisible) return;
+      if (!ctx || !isVisible || isScrolling) return;
       animationId = requestAnimationFrame(render);
       if (minFrameInterval && now - lastFrameTime < minFrameInterval) return;
       lastFrameTime = now;
@@ -113,6 +115,23 @@ export const WavyBackground = ({
       }
       drawWave(5);
     };
+
+    const handleScroll = () => {
+      if (!isMobile) return;
+      if (!isScrolling) {
+        isScrolling = true;
+        cancelAnimationFrame(animationId);
+      }
+      if (scrollPauseTimer) clearTimeout(scrollPauseTimer);
+      scrollPauseTimer = window.setTimeout(() => {
+        isScrolling = false;
+        if (isVisible && !document.hidden) render();
+      }, 140);
+    };
+
+    if (isMobile) {
+      window.addEventListener("scroll", handleScroll, { passive: true });
+    }
 
     // Draw initial frame immediately, then on mobile defer the continuous loop
     // briefly so Hero text entrance runs without GPU contention.
@@ -175,8 +194,10 @@ export const WavyBackground = ({
 
     return () => {
       if (delayTimer) clearTimeout(delayTimer);
+      if (scrollPauseTimer) clearTimeout(scrollPauseTimer);
       cancelAnimationFrame(animationId);
       observer.disconnect();
+      window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
