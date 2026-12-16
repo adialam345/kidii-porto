@@ -69,7 +69,7 @@ const ReviewCard = ({
     <figure
       className={cn(
         "relative w-24 sm:w-32 cursor-pointer overflow-hidden rounded-2xl p-3 sm:p-4 transition-all duration-300",
-        "border border-white/10 bg-white/[0.03] backdrop-blur-sm",
+        "border border-white/10 bg-white/[0.04] md:bg-white/[0.03] md:backdrop-blur-sm",
         "hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:scale-105 hover:shadow-[0_0_20px_rgba(52,211,153,0.15)]",
         "group flex flex-col items-center justify-center gap-2"
       )}

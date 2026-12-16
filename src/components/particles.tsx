@@ -17,8 +17,8 @@ export function ParticleBackground() {
     canvas.width = window.innerWidth
     canvas.height = window.innerHeight
 
-    // Dynamic particle count based on screen size for ultra performance
-    const count = window.innerWidth < 768 ? 40 : 70
+    const isMobile = window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches
+    const count = isMobile ? 26 : 65
 
     const particles: Array<{
       x: number
@@ -28,21 +28,28 @@ export function ParticleBackground() {
       speedY: number
     }> = []
 
+    const stepScale = isMobile ? 1.5 : 1
     for (let i = 0; i < count; i++) {
       particles.push({
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
         size: Math.random() * 1.8 + 0.5,
-        speedX: (Math.random() - 0.5) * 0.4,
-        speedY: (Math.random() - 0.5) * 0.4
+        speedX: (Math.random() - 0.5) * 0.4 * stepScale,
+        speedY: (Math.random() - 0.5) * 0.4 * stepScale
       })
     }
 
     let animationId: number
     let isVisible = true
+    let lastTime = 0
+    const minInterval = isMobile ? 32 : 0
 
-    function animate() {
+    function animate(now = 0) {
       if (!ctx || !canvas || !isVisible) return
+      animationId = requestAnimationFrame(animate)
+      if (minInterval && now - lastTime < minInterval) return
+      lastTime = now
+
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       
       ctx.fillStyle = 'rgba(255, 255, 255, 0.4)'
@@ -59,16 +66,16 @@ export function ParticleBackground() {
         ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2)
         ctx.fill()
       })
-
-      animationId = requestAnimationFrame(animate)
     }
 
     animate()
 
     const handleResize = () => {
       if (typeof window === 'undefined' || !canvas) return
-      canvas.width = window.innerWidth
-      canvas.height = window.innerHeight
+      if (window.innerWidth !== canvas.width || Math.abs(window.innerHeight - canvas.height) > 80) {
+        canvas.width = window.innerWidth
+        canvas.height = window.innerHeight
+      }
     }
 
     const handleVisibilityChange = () => {
@@ -94,7 +101,7 @@ export function ParticleBackground() {
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 pointer-events-none gpu-accelerated z-0"
+      className="fixed inset-0 pointer-events-none z-0"
     />
   )
 }

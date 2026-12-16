@@ -191,16 +191,19 @@ export function EducationCertificates({
     const cardTitleEls = sectionRef.current.querySelectorAll('.edu-card-title')
     const skillTags = sectionRef.current.querySelectorAll('.skill-tag')
 
-    // On mobile/touch: skip heavy SplitText char-splitting so elements reveal smoothly without lag
+    // On mobile/touch: smooth GPU-friendly transforms (no SplitText char-splitting or backdrop blur stalls)
     if (isMobileOrTouch) {
+      const revealVisibleNow = (el: Element | null) =>
+        Boolean(el && el.getBoundingClientRect().top < window.innerHeight * 0.96)
+
       gsap.fromTo(
         [labelRef.current, headingRef.current, subRef.current, tabsRef.current],
         { opacity: 0, y: 18 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.5,
-          stagger: 0.06,
+          duration: 0.45,
+          stagger: 0.05,
           ease: 'power3.out',
           scrollTrigger: {
             trigger: sectionRef.current,
@@ -217,36 +220,60 @@ export function EducationCertificates({
           {
             opacity: 1,
             y: 0,
-            duration: 0.45,
+            duration: 0.4,
             ease: 'power3.out',
-            scrollTrigger: { trigger: el, start: 'top 96%', once: true },
+            scrollTrigger: { trigger: el, start: 'top 95%', once: true },
           }
         )
       })
 
-      cardTitleEls.forEach((el) => {
-        gsap.set(el, { opacity: 1 })
-      })
+      gsap.set(cardTitleEls, { opacity: 1 })
+      gsap.set(skillTags, { opacity: 0, y: 8, scale: 0.9 })
 
-      gsap.set(skillTags, { opacity: 1, scale: 1, x: 0, y: 0, rotation: 0 })
+      const cards = Array.from(sectionRef.current.querySelectorAll('.gsap-cert-card'))
+      const animateCardAndTags = (batch: Element[]) => {
+        gsap.to(batch, {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.45,
+          stagger: 0.07,
+          ease: 'power3.out',
+          force3D: true,
+          overwrite: true,
+        })
+        batch.forEach((card) => {
+          const tags = card.querySelectorAll('.skill-tag')
+          if (tags.length) {
+            gsap.to(tags, {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              duration: 0.35,
+              stagger: 0.025,
+              delay: 0.1,
+              ease: 'back.out(1.4)',
+              force3D: true,
+              overwrite: true,
+            })
+          }
+        })
+      }
 
-      const cards = sectionRef.current.querySelectorAll('.gsap-cert-card')
-      gsap.set(cards, { opacity: 0, y: 24, force3D: true })
-      ScrollTrigger.batch(cards, {
-        start: 'top 96%',
-        once: true,
-        onEnter: (batch) => {
-          gsap.to(batch, {
-            opacity: 1,
-            y: 0,
-            duration: 0.5,
-            stagger: 0.08,
-            ease: 'power3.out',
-            force3D: true,
-            overwrite: true,
-          })
-        },
-      })
+      gsap.set(cards, { opacity: 0, y: 22, scale: 0.96, force3D: true })
+      const alreadyVisible = cards.filter((c) => revealVisibleNow(c))
+      const pendingCards = cards.filter((c) => !revealVisibleNow(c))
+
+      if (alreadyVisible.length) {
+        animateCardAndTags(alreadyVisible)
+      }
+      if (pendingCards.length) {
+        ScrollTrigger.batch(pendingCards, {
+          start: 'top 96%',
+          once: true,
+          onEnter: (batch) => animateCardAndTags(batch),
+        })
+      }
 
       ScrollTrigger.refresh()
       return
@@ -402,7 +429,6 @@ export function EducationCertificates({
             <h2
               ref={headingRef}
               className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight font-display leading-tight"
-              style={{ willChange: 'transform' }}
             >
               Education &amp; Certifications
             </h2>
@@ -456,7 +482,6 @@ export function EducationCertificates({
                 </div>
                 <h3
                   className="edu-section-title text-xl sm:text-2xl font-bold text-white"
-                  style={{ willChange: 'transform' }}
                 >
                   Pendidikan Akademis
                 </h3>
@@ -468,8 +493,8 @@ export function EducationCertificates({
                     key={edu.id}
                     onMouseMove={handleMouseMove}
                     onMouseLeave={handleMouseLeave}
-                    className="gsap-cert-card relative bg-neutral-900/60 border border-white/10 hover:border-white/30 rounded-2xl p-6 sm:p-8 backdrop-blur-xl transition-colors duration-300"
-                    style={{ willChange: 'transform, opacity', transformPerspective: 900 }}
+                    className="gsap-cert-card relative bg-neutral-900/70 md:bg-neutral-900/60 border border-white/10 hover:border-white/30 rounded-2xl p-6 sm:p-8 md:backdrop-blur-xl transition-colors duration-300"
+                    style={{ transformPerspective: 900 }}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4">
                       <div>
@@ -480,7 +505,6 @@ export function EducationCertificates({
                         {/* edu-card-title → gets per-card scatter animation */}
                         <h4
                           className="edu-card-title text-xl sm:text-2xl font-bold text-white"
-                          style={{ willChange: 'transform' }}
                         >
                           {edu.institution}
                         </h4>
@@ -511,7 +535,6 @@ export function EducationCertificates({
                           <span
                             key={idx}
                             className="skill-tag px-2 py-0.5 rounded-md text-[10px] bg-violet-500/10 border border-violet-500/20 text-violet-300 font-mono"
-                            style={{ willChange: 'transform, opacity' }}
                           >
                             {skill}
                           </span>
@@ -533,7 +556,6 @@ export function EducationCertificates({
                 </div>
                 <h3
                   className="edu-section-title text-xl sm:text-2xl font-bold text-white"
-                  style={{ willChange: 'transform' }}
                 >
                   Sertifikasi &amp; Lisensi
                 </h3>
@@ -546,10 +568,10 @@ export function EducationCertificates({
                     onClick={() => handleOpenCert(cert)}
                     onMouseMove={handleMouseMove}
                     onMouseLeave={handleMouseLeave}
-                    className={`gsap-cert-card group relative flex flex-col justify-between bg-neutral-900/60 border border-white/10 hover:border-white/30 rounded-2xl p-6 backdrop-blur-xl transition-all duration-300 cursor-pointer hover:shadow-[0_12px_40px_rgba(255,255,255,0.06)] ${
+                    className={`gsap-cert-card group relative flex flex-col justify-between bg-neutral-900/70 md:bg-neutral-900/60 border border-white/10 hover:border-white/30 rounded-2xl p-6 md:backdrop-blur-xl transition-all duration-300 cursor-pointer hover:shadow-[0_12px_40px_rgba(255,255,255,0.06)] ${
                       index >= INITIAL_CERT_LIMIT ? 'gsap-cert-card-extra' : ''
                     }`}
-                    style={{ willChange: 'transform, opacity', transformPerspective: 900 }}
+                    style={{ transformPerspective: 900 }}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
@@ -572,7 +594,6 @@ export function EducationCertificates({
                       {/* edu-card-title → per-card scatter */}
                       <h4
                         className="edu-card-title text-base sm:text-lg font-bold text-white mb-1.5 group-hover:text-emerald-300 transition-colors"
-                        style={{ willChange: 'transform' }}
                       >
                         {cert.title}
                       </h4>
@@ -588,7 +609,6 @@ export function EducationCertificates({
                           <span
                             key={idx}
                             className="skill-tag px-2 py-0.5 rounded-md text-[10px] bg-white/5 border border-white/10 text-neutral-300 font-mono"
-                            style={{ willChange: 'transform, opacity' }}
                           >
                             {skill}
                           </span>

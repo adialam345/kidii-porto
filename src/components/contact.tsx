@@ -196,7 +196,7 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
               rel="noopener noreferrer"
               whileHover={{ y: -7, scale: 1.12 }}
               whileTap={{ scale: 0.9 }}
-              className="contact-icon opacity-0 group p-4 bg-neutral-900/70 border border-white/10 rounded-2xl hover:border-white/35 hover:bg-white/8 backdrop-blur-lg transition-all shadow-lg text-white"
+              className="contact-icon opacity-0 group p-4 bg-neutral-900/85 md:bg-neutral-900/70 border border-white/10 rounded-2xl hover:border-white/35 hover:bg-white/8 md:backdrop-blur-lg transition-all shadow-lg text-white"
               aria-label="GitHub"
             >
               <Github className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -209,7 +209,7 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
               rel="noopener noreferrer"
               whileHover={{ y: -7, scale: 1.12 }}
               whileTap={{ scale: 0.9 }}
-              className="contact-icon opacity-0 group p-4 bg-neutral-900/70 border border-white/10 rounded-2xl hover:border-emerald-500/50 hover:bg-emerald-500/10 backdrop-blur-lg transition-all shadow-lg text-white"
+              className="contact-icon opacity-0 group p-4 bg-neutral-900/85 md:bg-neutral-900/70 border border-white/10 rounded-2xl hover:border-emerald-500/50 hover:bg-emerald-500/10 md:backdrop-blur-lg transition-all shadow-lg text-white"
               aria-label="WhatsApp"
             >
               <svg className="w-5 h-5 sm:w-6 sm:h-6 fill-current text-white group-hover:text-emerald-400 transition-colors" viewBox="0 0 24 24">
@@ -222,7 +222,7 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
               href={`mailto:${profile.email}`}
               whileHover={{ y: -7, scale: 1.12 }}
               whileTap={{ scale: 0.9 }}
-              className="contact-icon opacity-0 group p-4 bg-neutral-900/70 border border-white/10 rounded-2xl hover:border-white/35 hover:bg-white/8 backdrop-blur-lg transition-all shadow-lg text-white"
+              className="contact-icon opacity-0 group p-4 bg-neutral-900/85 md:bg-neutral-900/70 border border-white/10 rounded-2xl hover:border-white/35 hover:bg-white/8 md:backdrop-blur-lg transition-all shadow-lg text-white"
               aria-label="Email"
             >
               <Mail className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -236,7 +236,7 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
               rel="noopener noreferrer"
               whileHover={{ y: -7, scale: 1.12 }}
               whileTap={{ scale: 0.9 }}
-              className="contact-icon opacity-0 group p-4 bg-neutral-900/70 border border-white/10 rounded-2xl hover:border-purple-500/50 hover:bg-purple-500/10 backdrop-blur-lg transition-all shadow-lg text-white"
+              className="contact-icon opacity-0 group p-4 bg-neutral-900/85 md:bg-neutral-900/70 border border-white/10 rounded-2xl hover:border-purple-500/50 hover:bg-purple-500/10 md:backdrop-blur-lg transition-all shadow-lg text-white"
               aria-label="Unduh CV"
               title="Unduh CV (PDF)"
             >

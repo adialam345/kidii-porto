@@ -57,22 +57,30 @@ export const WavyBackground = ({
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
-    let w = (canvas.width = containerRef.current?.clientWidth || window.innerWidth);
-    let h = (canvas.height = containerRef.current?.clientHeight || window.innerHeight);
+    const isMobile = window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches;
+    const renderScale = isMobile ? 0.5 : 1;
+    let displayW = containerRef.current?.clientWidth || window.innerWidth;
+    let displayH = containerRef.current?.clientHeight || window.innerHeight;
+    let w = (canvas.width = Math.max(1, Math.floor(displayW * renderScale)));
+    let h = (canvas.height = Math.max(1, Math.floor(displayH * renderScale)));
     let nt = 0;
     let animationId: number;
     let isVisible = true;
+    let lastFrameTime = 0;
+    const minFrameInterval = isMobile ? 32 : 0; // ~30fps on mobile cuts GPU blur cost in half
 
     const drawWave = (n: number) => {
       if (!ctx) return;
-      nt += getSpeed();
+      nt += getSpeed() * (isMobile ? 1.6 : 1);
+      const baseLineWidth = (waveWidth || 45) * renderScale;
+      const amplitude = 100 * renderScale;
+      const step = isMobile ? 10 : 12;
       for (let i = 0; i < n; i++) {
         ctx.beginPath();
-        ctx.lineWidth = waveWidth || 45;
+        ctx.lineWidth = baseLineWidth;
         ctx.strokeStyle = waveColors[i % waveColors.length];
-        const step = w < 768 ? 16 : 12;
         for (let x = 0; x < w + step; x += step) {
-          const y = noise(x / 800, 0.3 * i, nt) * 100;
+          const y = noise((x / renderScale) / 800, 0.3 * i, nt) * amplitude;
           ctx.lineTo(x, y + h * 0.5);
         }
         ctx.stroke();
@@ -80,8 +88,12 @@ export const WavyBackground = ({
       }
     };
 
-    const render = () => {
+    const render = (now = 0) => {
       if (!ctx || !isVisible) return;
+      animationId = requestAnimationFrame(render);
+      if (minFrameInterval && now - lastFrameTime < minFrameInterval) return;
+      lastFrameTime = now;
+
       if (backgroundFill) {
         ctx.fillStyle = backgroundFill;
         ctx.globalAlpha = waveOpacity || 0.5;
@@ -93,7 +105,6 @@ export const WavyBackground = ({
         ctx.globalAlpha = waveOpacity || 0.5;
       }
       drawWave(5);
-      animationId = requestAnimationFrame(render);
     };
 
     render();
@@ -103,9 +114,11 @@ export const WavyBackground = ({
       const nextW = containerRef.current?.clientWidth || window.innerWidth;
       const nextH = containerRef.current?.clientHeight || window.innerHeight;
       // Avoid resetting canvas buffer on small mobile address-bar height shifts while scrolling
-      if (nextW !== w || Math.abs(nextH - h) > 80) {
-        w = canvas.width = nextW;
-        h = canvas.height = nextH;
+      if (nextW !== displayW || Math.abs(nextH - displayH) > 80) {
+        displayW = nextW;
+        displayH = nextH;
+        w = canvas.width = Math.max(1, Math.floor(displayW * renderScale));
+        h = canvas.height = Math.max(1, Math.floor(displayH * renderScale));
       }
     };
 
@@ -160,7 +173,7 @@ export const WavyBackground = ({
     >
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
         <canvas
-          className="wavy-canvas absolute inset-0 w-full h-full pointer-events-none gpu-accelerated"
+          className="wavy-canvas absolute inset-0 w-full h-full pointer-events-none"
           ref={canvasRef}
           id="canvas"
           style={{

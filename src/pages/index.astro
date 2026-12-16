@@ -31,6 +31,7 @@ const { profile, projects, education, certificates } = await getPortfolioServerD
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 	gsap.registerPlugin(ScrollTrigger);
+	ScrollTrigger.config({ ignoreMobileResize: true });
 
 	let morphCtx: gsap.Context | null = null;
 	let morphBuilt = false;
@@ -72,13 +73,15 @@ const { profile, projects, education, certificates } = await getPortfolioServerD
 			const dx = (targetRect.left + targetRect.width / 2) - (originRect.left + originRect.width / 2);
 			const dy = (homeEl.offsetHeight + targetCenterYInAbout) - originCenterYInHome;
 
+			const isTouchOrSmall = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+
 			morphCtx = gsap.context(() => {
 				const tl = gsap.timeline({
 					scrollTrigger: {
 						trigger: '#about',
 						start: 'top bottom',
 						end: 'top 30%',
-						scrub: 1,
+						scrub: isTouchOrSmall ? 0.2 : 0.8,
 						invalidateOnRefresh: true,
 					},
 				});
@@ -139,6 +142,10 @@ const { profile, projects, education, certificates } = await getPortfolioServerD
 		requestAnimationFrame(() => {
 			ScrollTrigger.refresh();
 			buildMorph();
+			document.fonts?.ready?.then(() => {
+				ScrollTrigger.refresh();
+				buildMorph();
+			});
 		});
 
 		let lastWidth = window.innerWidth;

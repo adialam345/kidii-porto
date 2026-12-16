@@ -7,6 +7,7 @@ import { usePortfolioData, type ProfileData } from '@/lib/portfolio-store'
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger, useGSAP)
+  ScrollTrigger.config({ ignoreMobileResize: true })
 }
 
 // ─── Roles that cycle like a morphing typewriter ───────────────────────────
@@ -73,8 +74,8 @@ export function Hero({ initialProfile }: { initialProfile?: ProfileData }) {
       )
       .fromTo(
         bioRef.current,
-        { opacity: 0, y: 28, filter: 'blur(6px)' },
-        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.75 },
+        { opacity: 0, y: 24 },
+        { opacity: 1, y: 0, duration: 0.65 },
         '-=0.4'
       )
       .fromTo(
@@ -129,7 +130,7 @@ export function Hero({ initialProfile }: { initialProfile?: ProfileData }) {
           trigger: pinRef.current,
           start: 'top top',
           end: 'bottom top',
-          scrub: 0.6,
+          scrub: 0.3,
         },
       })
       .to('.wavy-canvas', { opacity: 0.25 }, 0)
@@ -187,7 +188,7 @@ export function Hero({ initialProfile }: { initialProfile?: ProfileData }) {
           {/* Badge */}
           <div
             ref={badgeRef}
-            className="opacity-0 mb-6 sm:mb-8 inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-white/15 bg-white/5 backdrop-blur-md text-xs sm:text-sm text-neutral-300 font-mono tracking-wide"
+            className="opacity-0 mb-6 sm:mb-8 inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-white/15 bg-white/10 md:bg-white/5 md:backdrop-blur-md text-xs sm:text-sm text-neutral-300 font-mono tracking-wide"
           >
             <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse" />
             Available for new projects
@@ -237,12 +238,12 @@ export function Hero({ initialProfile }: { initialProfile?: ProfileData }) {
               </button>
             </a>
             <a href="#contact" className="w-full sm:w-auto">
-              <button className="hero-cta-btn opacity-0 w-full sm:w-auto border border-white/20 bg-white/5 backdrop-blur-md hover:bg-white/12 hover:border-white/40 text-white px-8 sm:px-10 py-3.5 rounded-full font-medium text-sm sm:text-base transition-all hover:scale-105 active:scale-95">
+              <button className="hero-cta-btn opacity-0 w-full sm:w-auto border border-white/20 bg-white/10 md:bg-white/5 md:backdrop-blur-md hover:bg-white/12 hover:border-white/40 text-white px-8 sm:px-10 py-3.5 rounded-full font-medium text-sm sm:text-base transition-all hover:scale-105 active:scale-95">
                 Contact
               </button>
             </a>
             <a href={profile.cvUrl || '/CV_Adi_Alam_Sami_Aji_1.pdf'} download="CV_Adi_Alam_Sami_Aji.pdf" className="w-full sm:w-auto">
-              <button className="hero-cta-btn opacity-0 w-full sm:w-auto border border-white/20 bg-white/5 backdrop-blur-md hover:bg-white/12 hover:border-white/40 text-white px-8 sm:px-10 py-3.5 rounded-full font-medium text-sm sm:text-base transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+              <button className="hero-cta-btn opacity-0 w-full sm:w-auto border border-white/20 bg-white/10 md:bg-white/5 md:backdrop-blur-md hover:bg-white/12 hover:border-white/40 text-white px-8 sm:px-10 py-3.5 rounded-full font-medium text-sm sm:text-base transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                   <polyline points="7 10 12 15 17 10"/>

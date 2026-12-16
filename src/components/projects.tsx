@@ -131,8 +131,11 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
 
       const norm = (z2 / 280 + 1) / 2  // 0 = back, 1 = front
 
-      // Only z-index and 3D transform updated per frame (avoids iOS layout thrashing)
-      el.style.zIndex = String(Math.round(norm * 100))
+      const nextZ = String(Math.round(norm * 100))
+      if (el.dataset.z !== nextZ) {
+        el.dataset.z = nextZ
+        el.style.zIndex = nextZ
+      }
 
       // ── BILLBOARD: counter-rotate so card always faces camera ──────────
       el.style.transform =
