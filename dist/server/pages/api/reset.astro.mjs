@@ -1,10 +1,11 @@
-import { p as pool } from '../../chunks/db__P03TGyt.mjs';
+import { p as pool, a as invalidatePortfolioCache } from '../../chunks/server-portfolio_BGdP1AgD.mjs';
 export { renderers } from '../../renderers.mjs';
 
 const POST = async () => {
   try {
     await pool.query("DROP TABLE IF EXISTS projects");
     await pool.query("DROP TABLE IF EXISTS profile");
+    invalidatePortfolioCache();
     return new Response(JSON.stringify({ success: true, message: "Database reset successfully" }), {
       status: 200,
       headers: { "Content-Type": "application/json" }

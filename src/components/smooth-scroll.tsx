@@ -5,25 +5,33 @@ import Lenis from 'lenis'
 
 export function SmoothScroll() {
   useEffect(() => {
-    // Initialize Lenis smooth scroll
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: 'vertical',
-      gestureOrientation: 'vertical',
-      smoothWheel: true,
-      wheelMultiplier: 1.0,
-      touchMultiplier: 1.5,
-    })
+    const isTouchDevice = window.matchMedia('(pointer: coarse)').matches
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    let animationFrameId: number
+    // Let mobile/touch browsers use native GPU-composited touch scrolling
+    // instead of running a continuous JS RAF loop on touchscreens.
+    let lenis: Lenis | null = null
+    let animationFrameId = 0
 
-    function raf(time: number) {
-      lenis.raf(time)
+    if (!isTouchDevice && !prefersReducedMotion) {
+      lenis = new Lenis({
+        duration: 1.2,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        orientation: 'vertical',
+        gestureOrientation: 'vertical',
+        smoothWheel: true,
+        wheelMultiplier: 1.0,
+      })
+
+      const raf = (time: number) => {
+        if (!document.hidden && lenis) {
+          lenis.raf(time)
+        }
+        animationFrameId = requestAnimationFrame(raf)
+      }
+
       animationFrameId = requestAnimationFrame(raf)
     }
-
-    animationFrameId = requestAnimationFrame(raf)
 
     // Smooth scroll support for hash links (#about, #work, #contact, #education-certificates, etc.)
     const handleAnchorClick = (e: MouseEvent) => {
@@ -36,11 +44,16 @@ export function SmoothScroll() {
           if (targetEl) {
             e.preventDefault()
             e.stopPropagation()
-            lenis.scrollTo(targetEl as HTMLElement, { 
-              offset: -40, 
-              duration: 1.5,
-              easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t))
-            })
+            if (lenis) {
+              lenis.scrollTo(targetEl as HTMLElement, {
+                offset: -40,
+                duration: 1.5,
+                easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t))
+              })
+            } else {
+              const top = targetEl.getBoundingClientRect().top + window.scrollY - 40
+              window.scrollTo({ top, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+            }
           }
         }
       }
@@ -51,8 +64,8 @@ export function SmoothScroll() {
 
     return () => {
       document.removeEventListener('click', handleAnchorClick, true)
-      cancelAnimationFrame(animationFrameId)
-      lenis.destroy()
+      if (animationFrameId) cancelAnimationFrame(animationFrameId)
+      lenis?.destroy()
     }
   }, [])
 

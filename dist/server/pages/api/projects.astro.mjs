@@ -1,4 +1,4 @@
-import { i as initDatabase, p as pool } from '../../chunks/db__P03TGyt.mjs';
+import { i as initDatabase, p as pool, a as invalidatePortfolioCache, d as getServerProjects } from '../../chunks/server-portfolio_BGdP1AgD.mjs';
 export { renderers } from '../../renderers.mjs';
 
 const ALL = async () => {
@@ -6,18 +6,7 @@ const ALL = async () => {
 };
 const GET = async () => {
   try {
-    await initDatabase();
-    const [rows] = await pool.query("SELECT * FROM projects ORDER BY display_order ASC, id DESC");
-    const projects = rows.map((r) => ({
-      id: r.id,
-      title: r.title,
-      description: r.description,
-      tags: typeof r.tags === "string" ? JSON.parse(r.tags) : r.tags || [],
-      image: r.image,
-      link: r.link,
-      isFeatured: Boolean(r.is_featured),
-      displayOrder: r.display_order ?? 0
-    }));
+    const projects = await getServerProjects();
     return new Response(JSON.stringify(projects), {
       status: 200,
       headers: { "Content-Type": "application/json" }
@@ -41,8 +30,9 @@ const POST = async ({ request }) => {
     }
     const [result] = await pool.query(
       "INSERT INTO projects (title, description, tags, image, link, is_featured, display_order) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [title, description, tagsJson, image || "/ponpes.png", link || "", isFeaturedVal, displayOrder ?? 0]
+      [title, description, tagsJson, image || "/ponpes.webp", link || "", isFeaturedVal, displayOrder ?? 0]
     );
+    invalidatePortfolioCache();
     return new Response(JSON.stringify({ success: true, id: result.insertId }), {
       status: 201,
       headers: { "Content-Type": "application/json" }
@@ -62,6 +52,7 @@ const PUT = async ({ request }) => {
       for (const item of body.orders) {
         await pool.query("UPDATE projects SET display_order = ? WHERE id = ?", [item.displayOrder, item.id]);
       }
+      invalidatePortfolioCache();
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
         headers: { "Content-Type": "application/json" }
@@ -71,6 +62,7 @@ const PUT = async ({ request }) => {
     if (toggleFeaturedOnly) {
       await pool.query("UPDATE projects SET is_featured = 0");
       await pool.query("UPDATE projects SET is_featured = 1 WHERE id = ?", [id]);
+      invalidatePortfolioCache();
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
         headers: { "Content-Type": "application/json" }
@@ -85,6 +77,7 @@ const PUT = async ({ request }) => {
       "UPDATE projects SET title = ?, description = ?, tags = ?, image = ?, link = ?, is_featured = ? WHERE id = ?",
       [title, description, tagsJson, image, link, isFeaturedVal, id]
     );
+    invalidatePortfolioCache();
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" }
@@ -105,6 +98,7 @@ const DELETE = async ({ request }) => {
       return new Response(JSON.stringify({ error: "Missing ID" }), { status: 400 });
     }
     await pool.query("DELETE FROM projects WHERE id = ?", [id]);
+    invalidatePortfolioCache();
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" }

@@ -1,18 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 export function ParticleBackground() {
-  const [mounted, setMounted] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  useEffect(() => {
-    if (!mounted) return
-    
     const canvas = canvasRef.current
     if (!canvas) return
 
@@ -96,7 +89,7 @@ export function ParticleBackground() {
       window.removeEventListener('resize', handleResize)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
-  }, [mounted])
+  }, [])
 
   return (
     <canvas

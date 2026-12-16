@@ -78,14 +78,14 @@ export async function initDatabase() {
         ) VALUES (
           1,
           'Adi Alam Sami Aji',
-          'Teknik Informatika Student',
+          'Teknik Informatika Graduate',
           'FULL-STACK DEVELOPER',
           '& SOFTWARE ENGINEER',
-          'Saya adalah mahasiswa Teknik Informatika Politeknik Negeri Madiun yang berfokus menjadi Full-Stack Developer dan Software Engineer, dengan keahlian dalam pengembangan web/mobile, jaringan MikroTik, serta cybersecurity.',
+          'Saya adalah lulusan Teknik Informatika Politeknik Negeri Madiun yang berfokus menjadi Full-Stack Developer dan Software Engineer, dengan keahlian dalam pengembangan web/mobile, jaringan MikroTik, serta cybersecurity.',
           'where',
           'EXPERIENCE BUILDS CHARACTER',
-          'Saya adalah mahasiswa D3 Teknik Informatika di Politeknik Negeri Madiun (2023–2026) dengan fondasi yang kuat dalam pengembangan aplikasi web & mobile (frontend dan backend), jaringan komputer, serta keamanan siber. Berpengalaman kerja sebagai IT & Network Engineer Intern di Amins Project Teknologi Indonesia dan Technical Support Intern di Notepro Teknikatama, mencakup konfigurasi router MikroTik, penataan infrastruktur jaringan, pengawasan sistem CCTV, serta pengembangan aplikasi web modern menggunakan Laravel, Node.js, Next.js, Python, Tailwind CSS, Firebase, dan Kotlin. Didukung oleh sertifikasi BNSP sebagai Junior Web Developer dan Junior Cyber Security, saya berkomitmen untuk menciptakan solusi perangkat lunak yang aman, responsif, dan inovatif.',
-          '/profile.jpg',
+          'Saya adalah lulusan D3 Teknik Informatika Politeknik Negeri Madiun (2023–2026) dengan fondasi yang kuat dalam pengembangan aplikasi web & mobile (frontend dan backend), jaringan komputer, serta keamanan siber. Berpengalaman kerja sebagai IT & Network Engineer Intern di Amins Project Teknologi Indonesia dan Technical Support Intern di Notepro Teknikatama, mencakup konfigurasi router MikroTik, penataan infrastruktur jaringan, pengawasan sistem CCTV, serta pengembangan aplikasi web modern menggunakan Laravel, Node.js, Next.js, Python, Tailwind CSS, Firebase, dan Kotlin. Didukung oleh sertifikasi BNSP sebagai Junior Web Developer dan Junior Cyber Security, saya berkomitmen untuk menciptakan solusi perangkat lunak yang aman, responsif, dan inovatif.',
+          '/profile.webp',
           '/CV_Adi_Alam_Sami_Aji_1.pdf',
           'https://github.com/adialam345',
           'https://www.linkedin.com/in/adi-alam-sami-aji-a62234334/',
@@ -156,7 +156,7 @@ export async function initDatabase() {
         [
           "Politeknik Negeri Madiun",
           "D3 Teknik Informatika (Information Technology)",
-          "2022 - Sekarang",
+          "2023 - 2026",
           "Fokus pada Software Engineering, Full-Stack Web Development (Laravel & React), Mobile App Development (Kotlin), Internet of Things (IoT), serta Computer Networking & Cybersecurity.",
           "Madiun, Jawa Timur",
           JSON.stringify(["Laravel", "React", "Kotlin", "Python", "IoT", "Cybersecurity", "MySQL", "Node.js"])
@@ -238,13 +238,18 @@ export async function initDatabase() {
       }
     }
 
-    // Auto-migrate existing database records to use compressed .webp image paths
+    // Auto-migrate existing database records to use compressed .webp image paths and graduate copy
     try {
       await connection.query(`UPDATE certificates SET image = REPLACE(image, '.png', '.webp') WHERE image LIKE '%.png'`);
       await connection.query(`UPDATE certificates SET image = REPLACE(image, '.jpg', '.webp') WHERE image LIKE '%.jpg'`);
       await connection.query(`UPDATE projects SET image = REPLACE(image, '.png', '.webp') WHERE image LIKE '%.png'`);
       await connection.query(`UPDATE projects SET image = REPLACE(image, '.jpg', '.webp') WHERE image LIKE '%.jpg'`);
       await connection.query(`UPDATE profile SET profile_image = REPLACE(profile_image, '.jpg', '.webp') WHERE profile_image LIKE '%.jpg'`);
+      await connection.query(`UPDATE profile SET hero_bio = REPLACE(hero_bio, 'Saya adalah mahasiswa', 'Saya adalah lulusan') WHERE hero_bio LIKE '%Saya adalah mahasiswa%'`);
+      await connection.query(`UPDATE profile SET about_bio = REPLACE(about_bio, 'Saya adalah mahasiswa D3 Teknik Informatika di Politeknik Negeri Madiun', 'Saya adalah lulusan D3 Teknik Informatika Politeknik Negeri Madiun') WHERE about_bio LIKE '%Saya adalah mahasiswa D3 Teknik Informatika di Politeknik Negeri Madiun%'`);
+      await connection.query(`UPDATE profile SET about_bio = REPLACE(about_bio, 'Saya adalah mahasiswa', 'Saya adalah lulusan') WHERE about_bio LIKE '%Saya adalah mahasiswa%'`);
+      await connection.query(`UPDATE profile SET role1 = 'Teknik Informatika Graduate' WHERE role1 = 'Teknik Informatika Student'`);
+      await connection.query(`UPDATE education SET period = '2023 - 2026' WHERE institution = 'Politeknik Negeri Madiun' AND period = '2022 - Sekarang'`);
     } catch (e) {
       console.log('WebP auto-migration query executed');
     }

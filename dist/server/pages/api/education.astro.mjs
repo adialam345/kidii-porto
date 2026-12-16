@@ -1,19 +1,9 @@
-import { i as initDatabase, p as pool } from '../../chunks/db__P03TGyt.mjs';
+import { i as initDatabase, p as pool, a as invalidatePortfolioCache, b as getServerEducation } from '../../chunks/server-portfolio_BGdP1AgD.mjs';
 export { renderers } from '../../renderers.mjs';
 
 const GET = async () => {
   try {
-    await initDatabase();
-    const [rows] = await pool.query("SELECT * FROM education ORDER BY id ASC");
-    const education = rows.map((r) => ({
-      id: r.id,
-      institution: r.institution,
-      degree: r.degree,
-      period: r.period,
-      description: r.description,
-      location: r.location,
-      skills: typeof r.skills === "string" ? JSON.parse(r.skills) : r.skills || []
-    }));
+    const education = await getServerEducation();
     return new Response(JSON.stringify(education), {
       status: 200,
       headers: { "Content-Type": "application/json" }
@@ -35,6 +25,7 @@ const POST = async ({ request }) => {
       "INSERT INTO education (institution, degree, period, description, location, skills) VALUES (?, ?, ?, ?, ?, ?)",
       [institution, degree, period, description || "", location || "", skillsJson]
     );
+    invalidatePortfolioCache();
     return new Response(JSON.stringify({ success: true, id: result.insertId }), {
       status: 201,
       headers: { "Content-Type": "application/json" }
@@ -56,6 +47,7 @@ const PUT = async ({ request }) => {
       "UPDATE education SET institution = ?, degree = ?, period = ?, description = ?, location = ?, skills = ? WHERE id = ?",
       [institution, degree, period, description || "", location || "", skillsJson, id]
     );
+    invalidatePortfolioCache();
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" }
@@ -76,6 +68,7 @@ const DELETE = async ({ request }) => {
       return new Response(JSON.stringify({ error: "Missing ID" }), { status: 400 });
     }
     await pool.query("DELETE FROM education WHERE id = ?", [id]);
+    invalidatePortfolioCache();
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" }

@@ -1,29 +1,10 @@
 import type { APIRoute } from 'astro';
 import pool, { initDatabase } from '@/lib/db';
+import { getServerProfile, invalidatePortfolioCache } from '@/lib/server-portfolio';
 
 export const GET: APIRoute = async () => {
   try {
-    await initDatabase();
-    const [rows]: any = await pool.query('SELECT * FROM profile WHERE id = 1');
-    const r = rows[0] || {};
-
-    const profile = {
-      name: r.name || 'Adi Alam Sami Aji',
-      role1: r.role1 || 'Teknik Informatika Student',
-      role2: r.role2 || 'FULL-STACK DEVELOPER',
-      role3: r.role3 || '& SOFTWARE ENGINEER',
-      heroBio: r.hero_bio || '',
-      aboutHeadline1: r.about_headline1 || 'where',
-      aboutHeadline2: r.about_headline2 || 'EXPERIENCE BUILDS CHARACTER',
-      aboutBio: r.about_bio || '',
-      profileImage: r.profile_image || '/profile.jpg',
-      cvUrl: r.cv_url || '/CV_Adi_Alam_Sami_Aji_1.pdf',
-      githubUrl: r.github_url || 'https://github.com/adialam345',
-      linkedinUrl: r.linkedin_url || 'https://www.linkedin.com/in/adi-alam-sami-aji-a62234334/',
-      instagramUrl: r.instagram_url || 'https://www.instagram.com/kidiepie_/',
-      whatsappUrl: r.whatsapp_url || 'https://wa.me/6287823872633',
-      email: r.email || 'adialam347@gmail.com'
-    };
+    const profile = await getServerProfile();
 
     return new Response(JSON.stringify(profile), {
       status: 200,
@@ -61,6 +42,8 @@ export const PUT: APIRoute = async ({ request }) => {
         profileImage, cvUrl, githubUrl, linkedinUrl, instagramUrl, whatsappUrl || 'https://wa.me/6287823872633', email
       ]
     );
+
+    invalidatePortfolioCache();
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,

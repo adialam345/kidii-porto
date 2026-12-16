@@ -99,14 +99,18 @@ const ReviewCard = ({
 
 export function MarqueeDemo() {
   return (
-    <div className="relative mt-8 sm:mt-12 flex h-[140px] sm:h-[180px] w-full flex-col items-center justify-center overflow-hidden bg-transparent">
+    <div
+      className="relative mt-8 sm:mt-12 flex h-[140px] sm:h-[180px] w-full flex-col items-center justify-center overflow-hidden bg-transparent"
+      style={{
+        maskImage: "linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%)",
+        WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%)",
+      }}
+    >
       <Marquee pauseOnHover className="[--duration:25s] [--gap:1rem]">
         {techStack.map((tech) => (
           <ReviewCard key={tech.name} {...tech} />
         ))}
       </Marquee>
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-1/6 sm:w-1/4 bg-gradient-to-r from-black/80 to-transparent"></div>
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-1/6 sm:w-1/4 bg-gradient-to-l from-black/80 to-transparent"></div>
     </div>
   );
 }

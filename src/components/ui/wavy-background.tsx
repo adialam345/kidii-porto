@@ -1,6 +1,6 @@
 "use client";
 import { cn } from "@/lib/utils";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { createNoise3D } from "simplex-noise";
 
 export const WavyBackground = ({
@@ -26,7 +26,6 @@ export const WavyBackground = ({
   waveOpacity?: number;
   [key: string]: any;
 }) => {
-  const [mounted, setMounted] = useState(false);
   const noise = createNoise3D();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -52,20 +51,14 @@ export const WavyBackground = ({
   ];
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
-
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
-    let w = (canvas.width = window.innerWidth);
-    let h = (canvas.height = window.innerHeight);
+    let w = (canvas.width = containerRef.current?.clientWidth || window.innerWidth);
+    let h = (canvas.height = containerRef.current?.clientHeight || window.innerHeight);
     let nt = 0;
     let animationId: number;
     let isVisible = true;
@@ -77,8 +70,8 @@ export const WavyBackground = ({
         ctx.beginPath();
         ctx.lineWidth = waveWidth || 45;
         ctx.strokeStyle = waveColors[i % waveColors.length];
-        // x += 12 step for 60% reduction in per-frame CPU calculations
-        for (let x = 0; x < w + 12; x += 12) {
+        const step = w < 768 ? 16 : 12;
+        for (let x = 0; x < w + step; x += step) {
           const y = noise(x / 800, 0.3 * i, nt) * 100;
           ctx.lineTo(x, y + h * 0.5);
         }
@@ -89,9 +82,16 @@ export const WavyBackground = ({
 
     const render = () => {
       if (!ctx || !isVisible) return;
-      ctx.fillStyle = backgroundFill || "black";
-      ctx.globalAlpha = waveOpacity || 0.5;
-      ctx.fillRect(0, 0, w, h);
+      if (backgroundFill) {
+        ctx.fillStyle = backgroundFill;
+        ctx.globalAlpha = waveOpacity || 0.5;
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        // Keep the canvas background transparent so the page background (#090a0f)
+        // and global particles show through seamlessly without a black seam.
+        ctx.clearRect(0, 0, w, h);
+        ctx.globalAlpha = waveOpacity || 0.5;
+      }
       drawWave(5);
       animationId = requestAnimationFrame(render);
     };
@@ -100,8 +100,13 @@ export const WavyBackground = ({
 
     const handleResize = () => {
       if (!canvas || !ctx) return;
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
+      const nextW = containerRef.current?.clientWidth || window.innerWidth;
+      const nextH = containerRef.current?.clientHeight || window.innerHeight;
+      // Avoid resetting canvas buffer on small mobile address-bar height shifts while scrolling
+      if (nextW !== w || Math.abs(nextH - h) > 80) {
+        w = canvas.width = nextW;
+        h = canvas.height = nextH;
+      }
     };
 
     const handleVisibilityChange = () => {
@@ -143,7 +148,7 @@ export const WavyBackground = ({
       window.removeEventListener("resize", handleResize);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [mounted]);
+  }, []);
 
   return (
     <div
@@ -154,13 +159,15 @@ export const WavyBackground = ({
       )}
     >
       <canvas
-        className="absolute inset-0 z-0 pointer-events-none gpu-accelerated"
+        className="wavy-canvas absolute inset-0 w-full h-full z-0 pointer-events-none gpu-accelerated"
         ref={canvasRef}
         id="canvas"
         style={{
           filter: `blur(${blur}px)`,
           WebkitFilter: `blur(${blur}px)`,
           transform: "translateZ(0)",
+          maskImage: "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
         }}
       ></canvas>
       <div className={cn("relative z-10 w-full", className)} {...props}>

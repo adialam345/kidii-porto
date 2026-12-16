@@ -3,9 +3,9 @@ import { motion } from 'framer-motion'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
-import { Github, Linkedin, Mail, Instagram, FileText } from 'lucide-react'
+import { Github, Mail, FileText } from 'lucide-react'
 import { ConfettiButton } from './ui/confetti'
-import { usePortfolioData } from '@/lib/portfolio-store'
+import { usePortfolioData, type ProfileData } from '@/lib/portfolio-store'
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -28,8 +28,8 @@ function SplitChars({ text, baseClass }: { text: string; baseClass?: string }) {
   )
 }
 
-export function Contact() {
-  const { profile } = usePortfolioData()
+export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
+  const { profile } = usePortfolioData(initialProfile ? { profile: initialProfile } : undefined)
   const sectionRef  = useRef<HTMLElement>(null)
   const headingRef  = useRef<HTMLHeadingElement>(null)
   const subRef      = useRef<HTMLParagraphElement>(null)
@@ -200,32 +200,6 @@ export function Contact() {
               aria-label="GitHub"
             >
               <Github className="w-5 h-5 sm:w-6 sm:h-6" />
-            </motion.a>
-          )}
-          {profile.linkedinUrl && (
-            <motion.a
-              href={profile.linkedinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              whileHover={{ y: -7, scale: 1.12 }}
-              whileTap={{ scale: 0.9 }}
-              className="contact-icon opacity-0 group p-4 bg-neutral-900/70 border border-white/10 rounded-2xl hover:border-white/35 hover:bg-white/8 backdrop-blur-lg transition-all shadow-lg text-white"
-              aria-label="LinkedIn"
-            >
-              <Linkedin className="w-5 h-5 sm:w-6 sm:h-6" />
-            </motion.a>
-          )}
-          {profile.instagramUrl && (
-            <motion.a
-              href={profile.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              whileHover={{ y: -7, scale: 1.12 }}
-              whileTap={{ scale: 0.9 }}
-              className="contact-icon opacity-0 group p-4 bg-neutral-900/70 border border-white/10 rounded-2xl hover:border-white/35 hover:bg-white/8 backdrop-blur-lg transition-all shadow-lg text-white"
-              aria-label="Instagram"
-            >
-              <Instagram className="w-5 h-5 sm:w-6 sm:h-6" />
             </motion.a>
           )}
           {(profile.whatsappUrl || "https://wa.me/6287823872633") && (

@@ -90,7 +90,7 @@
     @apply bg-[#090a0f] text-foreground font-sans;
   }
   html, body {
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100vw;
     font-family: 'Inter', system-ui, sans-serif;
     scroll-behavior: smooth;

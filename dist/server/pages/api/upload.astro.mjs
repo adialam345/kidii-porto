@@ -30,13 +30,16 @@ const POST = async ({ request }) => {
       const cleanName = path.basename(name || "file", ext).replace(/[^a-zA-Z0-9_-]/g, "_");
       fileName = `${cleanName}_${Date.now()}${ext}`;
     }
-    const isDev = process.env.NODE_ENV === "development";
-    const uploadsDir = isDev ? path.join(process.cwd(), "public", "uploads") : path.join(process.cwd(), "dist", "client", "uploads");
-    if (!fs.existsSync(uploadsDir)) {
-      fs.mkdirSync(uploadsDir, { recursive: true });
+    const publicUploads = path.join(process.cwd(), "public", "uploads");
+    const distUploads = path.join(process.cwd(), "dist", "client", "uploads");
+    if (!fs.existsSync(publicUploads)) {
+      fs.mkdirSync(publicUploads, { recursive: true });
     }
-    const filePath = path.join(uploadsDir, fileName);
-    fs.writeFileSync(filePath, buffer);
+    if (!fs.existsSync(distUploads)) {
+      fs.mkdirSync(distUploads, { recursive: true });
+    }
+    fs.writeFileSync(path.join(publicUploads, fileName), buffer);
+    fs.writeFileSync(path.join(distUploads, fileName), buffer);
     const publicUrl = `/uploads/${fileName}`;
     return new Response(JSON.stringify({ success: true, url: publicUrl }), {
       status: 200,

@@ -3,7 +3,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { WavyBackground } from './ui/wavy-background'
-import { usePortfolioData } from '@/lib/portfolio-store'
+import { usePortfolioData, type ProfileData } from '@/lib/portfolio-store'
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -34,8 +34,9 @@ function SplitText({ text, className }: { text: string; className?: string }) {
   )
 }
 
-export function Hero() {
-  const { profile } = usePortfolioData()
+export function Hero({ initialProfile }: { initialProfile?: ProfileData }) {
+  const { profile } = usePortfolioData(initialProfile ? { profile: initialProfile } : undefined)
+  const pinRef        = useRef<HTMLDivElement>(null)
   const containerRef  = useRef<HTMLDivElement>(null)
   const badgeRef      = useRef<HTMLDivElement>(null)
   const line1Ref      = useRef<HTMLDivElement>(null)
@@ -47,7 +48,7 @@ export function Hero() {
   const roleIndex     = useRef(0)
 
   useGSAP(() => {
-    if (!containerRef.current) return
+    if (!containerRef.current || !pinRef.current) return
 
     // ── 1. Cinematic Entrance + Pinned Scrub Timeline ──────────────────────
     const master = gsap.timeline({ defaults: { ease: 'power4.out' } })
@@ -100,10 +101,11 @@ export function Hero() {
     })
 
     // ── 3. Pinned Section Scrub Transition ────────────────────────────────
-    // Locks Hero in viewport while vertical scroll progresses through out-morph
+    // Pin the full Hero (including WavyBackground) so the wave canvas doesn't
+    // scroll up and cut across the viewport mid-pin.
     gsap.timeline({
       scrollTrigger: {
-        trigger: containerRef.current,
+        trigger: pinRef.current,
         start: 'top top',
         end: '+=70%',
         pin: true,
@@ -111,13 +113,23 @@ export function Hero() {
         scrub: 1,
       },
     })
+    .to('.wavy-canvas', { opacity: 0.2 }, 0)
     .to(badgeRef.current, { y: -30, opacity: 0, scale: 0.9 }, 0)
     .to(line1Ref.current, { y: -60, scale: 1.08, opacity: 0.3, skewX: -6 }, 0)
     .to(line2Ref.current, { y: -60, scale: 1.08, opacity: 0.3, skewX: 6 }, 0)
     .to(bioRef.current, { y: -40, opacity: 0, filter: 'blur(8px)' }, 0)
     .to(ctaBtnsRef.current, { y: -30, opacity: 0, scale: 0.9 }, 0)
     .to(scrollHintRef.current, { opacity: 0 }, 0)
-  }, { scope: containerRef })
+
+    document.documentElement.dataset.heroHydrated = 'true'
+    window.dispatchEvent(new Event('portfolio:hero-hydrated'))
+  }, { scope: pinRef })
+
+  useEffect(() => {
+    return () => {
+      delete document.documentElement.dataset.heroHydrated
+    }
+  }, [])
 
   // ── 5. Role-word cycling morph ─────────────────────────────────────────
   useEffect(() => {
@@ -149,12 +161,13 @@ export function Hero() {
   }, [])
 
   return (
-    <WavyBackground id="home">
+    <div ref={pinRef} id="home" className="relative">
+      <WavyBackground containerClassName="min-h-[100svh] sm:min-h-screen">
 
-      <div
-        ref={containerRef}
-        className="flex min-h-[90vh] sm:min-h-screen justify-center items-center relative px-4 sm:px-6 py-16 sm:py-24 text-center"
-      >
+        <div
+          ref={containerRef}
+          className="flex min-h-[100svh] sm:min-h-screen justify-center items-center relative px-4 sm:px-6 py-16 sm:py-24 text-center"
+        >
         <div className="max-w-5xl mx-auto flex flex-col items-center w-full">
 
           {/* Badge */}
@@ -237,7 +250,8 @@ export function Hero() {
             CRAFTING DIGITAL EXPERIENCES
           </div>
         </div>
-      </div>
-    </WavyBackground>
+        </div>
+      </WavyBackground>
+    </div>
   )
 }

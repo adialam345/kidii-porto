@@ -1,13 +1,13 @@
-import { useRef, useCallback } from 'react'
+import { useRef, useCallback, useEffect } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { MarqueeDemo } from './techstack-marquee'
-import { usePortfolioData } from '@/lib/portfolio-store'
+import { usePortfolioData, type ProfileData } from '@/lib/portfolio-store'
 
 
 
-export function About() {
-  const { profile } = usePortfolioData()
+export function About({ initialProfile }: { initialProfile?: ProfileData }) {
+  const { profile } = usePortfolioData(initialProfile ? { profile: initialProfile } : undefined)
   const sectionRef   = useRef<HTMLElement>(null)
   const card3dRef    = useRef<HTMLDivElement>(null)
   const cardInnerRef = useRef<HTMLDivElement>(null)
@@ -48,8 +48,16 @@ export function About() {
     }
   }, [])
 
+  useEffect(() => {
+    document.documentElement.dataset.aboutHydrated = 'true'
+    window.dispatchEvent(new Event('portfolio:about-hydrated'))
+    return () => {
+      delete document.documentElement.dataset.aboutHydrated
+    }
+  }, [])
+
   return (
-    <section id="about" ref={sectionRef} className="py-16 sm:py-28 px-4 sm:px-6 overflow-hidden select-none">
+    <section id="about" ref={sectionRef} className="py-16 sm:py-28 px-4 sm:px-6 overflow-x-clip select-none">
       <div className="max-w-6xl mx-auto">
         <div className="grid md:grid-cols-2 gap-12 md:gap-16 items-center">
 
@@ -105,7 +113,7 @@ export function About() {
                 style={{ transform: 'translateZ(20px)', transformStyle: 'preserve-3d' }}
               >
                 <img
-                  src={profile.profileImage || '/profile.jpg'}
+                  src={profile.profileImage || '/profile.webp'}
                   alt="Profile photo"
                   loading="eager"
                   decoding="async"

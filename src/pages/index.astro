@@ -1,6 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { Nav } from '../components/nav';
 import { ParticleBackground } from '../components/particles';
 import { Hero } from '../components/index';
 import { About } from '../components/about';
@@ -9,18 +8,21 @@ import { Projects } from '../components/projects';
 import { Contact } from '../components/contact';
 import { Footer } from '../components/footer';
 import { SafariDemo } from '../components/recent-project';
+import { getPortfolioServerData } from '../lib/server-portfolio';
+
+const { profile, projects, education, certificates } = await getPortfolioServerData();
 ---
 
 <Layout title="Adi Alam | Portfolio" description="Personal portfolio website">
 	<main>
 		<ParticleBackground client:idle />
-		<Hero client:load />
-		<About client:load />
-		<EducationCertificates client:load />
-		<SafariDemo client:load />
-		<Projects client:load />
-		<Contact client:load />
-		<Footer client:load />
+		<Hero initialProfile={profile} client:load />
+		<About initialProfile={profile} client:load />
+		<EducationCertificates initialEducation={education} initialCertificates={certificates} client:visible={{ rootMargin: '500px' }} />
+		<SafariDemo initialProjects={projects} client:visible={{ rootMargin: '500px' }} />
+		<Projects initialProjects={projects} client:visible={{ rootMargin: '500px' }} />
+		<Contact initialProfile={profile} client:visible={{ rootMargin: '500px' }} />
+		<Footer client:visible />
 	</main>
 </Layout>
 
@@ -31,49 +33,64 @@ import { SafariDemo } from '../components/recent-project';
 
 	gsap.registerPlugin(ScrollTrigger, Flip);
 
-	window.addEventListener('load', () => {
-		setTimeout(() => {
-			const origin = document.getElementById('hero-shared-origin');
-			const target = document.getElementById('about-shared-target');
-			const line = document.getElementById('shared-line');
+	let flipInitialized = false;
 
-			if (origin && target) {
-				// 1. Capture the initial state (large text in Hero)
-				const state = Flip.getState(origin);
+	const initSharedFlip = () => {
+		if (flipInitialized) return;
+		if (
+			document.documentElement.dataset.heroHydrated !== 'true' ||
+			document.documentElement.dataset.aboutHydrated !== 'true'
+		) {
+			return;
+		}
 
-				// 2. Move element in the DOM to the target in About
-				target.appendChild(origin);
-				
-				// 3. Apply the destination styles
-				origin.className = "text-xs sm:text-sm font-mono uppercase tracking-[0.25em] text-emerald-400 font-bold m-0 py-1 px-1 leading-normal inline-block overflow-visible";
+		const origin = document.getElementById('hero-shared-origin');
+		const target = document.getElementById('about-shared-target');
+		const line = document.getElementById('shared-line');
+		if (!origin || !target) return;
 
-				// 4. Animate the transition via ScrollTrigger
-				Flip.from(state, {
-					scale: true,
-					ease: 'power2.inOut',
-					scrollTrigger: {
-						trigger: '#about',
-						start: 'top bottom', // when about enters viewport from bottom
-						end: 'top 30%',      // finish transition slightly before top
-						scrub: 1,
-					}
-				});
+		flipInitialized = true;
 
-				// Fade in the decorative line
-				if (line) {
-					gsap.to(line, {
-						opacity: 1,
-						scrollTrigger: {
-							trigger: '#about',
-							start: 'top 35%',
-							end: 'top 20%',
-							scrub: true,
-						}
-					});
-				}
+		// 1. Capture the initial state (large text in Hero)
+		const state = Flip.getState(origin);
+
+		// 2. Move element in the DOM to the target in About
+		target.appendChild(origin);
+
+		// 3. Apply the destination styles
+		origin.className = "text-xs sm:text-sm font-mono uppercase tracking-[0.25em] text-emerald-400 font-bold m-0 py-1 px-1 leading-normal inline-block overflow-visible";
+
+		// 4. Animate the transition via ScrollTrigger
+		Flip.from(state, {
+			scale: true,
+			ease: 'power2.inOut',
+			scrollTrigger: {
+				trigger: '#about',
+				start: 'top bottom', // when about enters viewport from bottom
+				end: 'top 30%',      // finish transition slightly before top
+				scrub: 1,
 			}
-		}, 500); // Wait for React hydration
-	});
+		});
+
+		// Fade in the decorative line
+		if (line) {
+			gsap.to(line, {
+				opacity: 1,
+				scrollTrigger: {
+					trigger: '#about',
+					start: 'top 35%',
+					end: 'top 20%',
+					scrub: true,
+				}
+			});
+		}
+
+		ScrollTrigger.refresh();
+	};
+
+	window.addEventListener('portfolio:hero-hydrated', initSharedFlip);
+	window.addEventListener('portfolio:about-hydrated', initSharedFlip);
+	initSharedFlip();
 </script>
 
 

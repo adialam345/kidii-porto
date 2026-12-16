@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import pool, { initDatabase } from '@/lib/db';
+import { getServerProjects, invalidatePortfolioCache } from '@/lib/server-portfolio';
 
 export const ALL: APIRoute = async () => {
   return new Response('Method Not Allowed', { status: 405 });
@@ -7,19 +8,7 @@ export const ALL: APIRoute = async () => {
 
 export const GET: APIRoute = async () => {
   try {
-    await initDatabase();
-    const [rows]: any = await pool.query('SELECT * FROM projects ORDER BY display_order ASC, id DESC');
-    
-    const projects = rows.map((r: any) => ({
-      id: r.id,
-      title: r.title,
-      description: r.description,
-      tags: typeof r.tags === 'string' ? JSON.parse(r.tags) : (r.tags || []),
-      image: r.image,
-      link: r.link,
-      isFeatured: Boolean(r.is_featured),
-      displayOrder: r.display_order ?? 0
-    }));
+    const projects = await getServerProjects();
 
     return new Response(JSON.stringify(projects), {
       status: 200,
@@ -48,8 +37,9 @@ export const POST: APIRoute = async ({ request }) => {
 
     const [result]: any = await pool.query(
       'INSERT INTO projects (title, description, tags, image, link, is_featured, display_order) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [title, description, tagsJson, image || '/ponpes.png', link || '', isFeaturedVal, displayOrder ?? 0]
+      [title, description, tagsJson, image || '/ponpes.webp', link || '', isFeaturedVal, displayOrder ?? 0]
     );
+    invalidatePortfolioCache();
 
     return new Response(JSON.stringify({ success: true, id: result.insertId }), {
       status: 201,
@@ -72,6 +62,7 @@ export const PUT: APIRoute = async ({ request }) => {
       for (const item of body.orders) {
         await pool.query('UPDATE projects SET display_order = ? WHERE id = ?', [item.displayOrder, item.id]);
       }
+      invalidatePortfolioCache();
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' }
@@ -83,6 +74,7 @@ export const PUT: APIRoute = async ({ request }) => {
     if (toggleFeaturedOnly) {
       await pool.query('UPDATE projects SET is_featured = 0');
       await pool.query('UPDATE projects SET is_featured = 1 WHERE id = ?', [id]);
+      invalidatePortfolioCache();
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' }
@@ -100,6 +92,7 @@ export const PUT: APIRoute = async ({ request }) => {
       'UPDATE projects SET title = ?, description = ?, tags = ?, image = ?, link = ?, is_featured = ? WHERE id = ?',
       [title, description, tagsJson, image, link, isFeaturedVal, id]
     );
+    invalidatePortfolioCache();
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
@@ -124,6 +117,7 @@ export const DELETE: APIRoute = async ({ request }) => {
     }
 
     await pool.query('DELETE FROM projects WHERE id = ?', [id]);
+    invalidatePortfolioCache();
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,

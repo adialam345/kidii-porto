@@ -1,20 +1,9 @@
-import { i as initDatabase, p as pool } from '../../chunks/db__P03TGyt.mjs';
+import { i as initDatabase, p as pool, a as invalidatePortfolioCache, g as getServerCertificates } from '../../chunks/server-portfolio_BGdP1AgD.mjs';
 export { renderers } from '../../renderers.mjs';
 
 const GET = async () => {
   try {
-    await initDatabase();
-    const [rows] = await pool.query("SELECT * FROM certificates ORDER BY id ASC");
-    const certificates = rows.map((r) => ({
-      id: r.id,
-      title: r.title,
-      issuer: r.issuer,
-      issueDate: r.issue_date,
-      credentialUrl: r.credential_url,
-      pdfUrl: r.pdf_url,
-      image: r.image,
-      skills: typeof r.skills === "string" ? JSON.parse(r.skills) : r.skills || []
-    }));
+    const certificates = await getServerCertificates();
     return new Response(JSON.stringify(certificates), {
       status: 200,
       headers: { "Content-Type": "application/json" }
@@ -36,6 +25,7 @@ const POST = async ({ request }) => {
       "INSERT INTO certificates (title, issuer, issue_date, credential_url, pdf_url, image, skills) VALUES (?, ?, ?, ?, ?, ?, ?)",
       [title, issuer, issueDate, credentialUrl || "", pdfUrl || "", image || "", skillsJson]
     );
+    invalidatePortfolioCache();
     return new Response(JSON.stringify({ success: true, id: result.insertId }), {
       status: 201,
       headers: { "Content-Type": "application/json" }
@@ -57,6 +47,7 @@ const PUT = async ({ request }) => {
       "UPDATE certificates SET title = ?, issuer = ?, issue_date = ?, credential_url = ?, pdf_url = ?, image = ?, skills = ? WHERE id = ?",
       [title, issuer, issueDate, credentialUrl || "", pdfUrl || "", image || "", skillsJson, id]
     );
+    invalidatePortfolioCache();
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" }
@@ -77,6 +68,7 @@ const DELETE = async ({ request }) => {
       return new Response(JSON.stringify({ error: "Missing ID" }), { status: 400 });
     }
     await pool.query("DELETE FROM certificates WHERE id = ?", [id]);
+    invalidatePortfolioCache();
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" }

@@ -34,10 +34,10 @@ export const initialProfileData: ProfileData = {
   role1: "I'm a",
   role2: "FULL-STACK",
   role3: "DEVELOPER & SOFTWARE ENGINEER",
-  heroBio: "Saya adalah mahasiswa Teknik Informatika Politeknik Negeri Madiun yang berfokus menjadi Full-Stack Developer dan Software Engineer, dengan keahlian dalam pengembangan web/mobile, jaringan MikroTik, serta cybersecurity.",
+  heroBio: "Saya adalah lulusan Teknik Informatika Politeknik Negeri Madiun yang berfokus menjadi Full-Stack Developer dan Software Engineer, dengan keahlian dalam pengembangan web/mobile, jaringan MikroTik, serta cybersecurity.",
   aboutHeadline1: "where",
   aboutHeadline2: "EXPERIENCE BUILDS CHARACTER",
-  aboutBio: "Saya adalah mahasiswa D3 Teknik Informatika di Politeknik Negeri Madiun (2023–2026) dengan fondasi yang kuat dalam pengembangan aplikasi web & mobile (frontend dan backend), jaringan komputer, serta keamanan siber. Berpengalaman kerja sebagai IT & Network Engineer Intern di Amins Project Teknologi Indonesia dan Technical Support Intern di Notepro Teknikatama, mencakup konfigurasi router MikroTik, penataan infrastruktur jaringan, pengawasan sistem CCTV, serta pengembangan aplikasi web modern menggunakan Laravel, Node.js, Next.js, Python, Tailwind CSS, Firebase, dan Kotlin. Didukung oleh sertifikasi BNSP sebagai Junior Web Developer dan Junior Cyber Security, saya berkomitmen untuk menciptakan solusi perangkat lunak yang aman, responsif, dan inovatif.",
+  aboutBio: "Saya adalah lulusan D3 Teknik Informatika Politeknik Negeri Madiun (2023–2026) dengan fondasi yang kuat dalam pengembangan aplikasi web & mobile (frontend dan backend), jaringan komputer, serta keamanan siber. Berpengalaman kerja sebagai IT & Network Engineer Intern di Amins Project Teknologi Indonesia dan Technical Support Intern di Notepro Teknikatama, mencakup konfigurasi router MikroTik, penataan infrastruktur jaringan, pengawasan sistem CCTV, serta pengembangan aplikasi web modern menggunakan Laravel, Node.js, Next.js, Python, Tailwind CSS, Firebase, dan Kotlin. Didukung oleh sertifikasi BNSP sebagai Junior Web Developer dan Junior Cyber Security, saya berkomitmen untuk menciptakan solusi perangkat lunak yang aman, responsif, dan inovatif.",
   profileImage: "/profile.webp",
   cvUrl: "/CV_Adi_Alam_Sami_Aji_1.pdf",
   githubUrl: "https://github.com/adialam345",
@@ -73,7 +73,7 @@ export const initialEducation: EducationItem[] = [
     id: 1,
     institution: "Politeknik Negeri Madiun",
     degree: "D3 Teknik Informatika (Information Technology)",
-    period: "2022 - Sekarang",
+    period: "2023 - 2026",
     description: "Fokus pada Software Engineering, Full-Stack Web Development (Laravel & React), Mobile App Development (Kotlin), Internet of Things (IoT), serta Computer Networking & Cybersecurity.",
     location: "Madiun, Jawa Timur",
     skills: ["Laravel", "React", "Kotlin", "Python", "IoT", "Cybersecurity", "MySQL", "Node.js"]
@@ -301,40 +301,53 @@ export function setAdminAuthenticated(auth: boolean): void {
   window.dispatchEvent(new Event('portfolio-auth-updated'));
 }
 
-export function usePortfolioData() {
-  const [projectsList, setProjectsList] = useState<ProjectItem[]>(initialProjects);
-  const [profile, setProfile] = useState<ProfileData>(initialProfileData);
-  const [educationList, setEducationList] = useState<EducationItem[]>(initialEducation);
-  const [certificatesList, setCertificatesList] = useState<CertificateItem[]>(initialCertificates);
+export interface PortfolioInitialData {
+  projectsList?: ProjectItem[];
+  profile?: ProfileData;
+  educationList?: EducationItem[];
+  certificatesList?: CertificateItem[];
+}
+
+export function usePortfolioData(initialData?: PortfolioInitialData) {
+  const hasInitialData = Boolean(initialData);
+  const [projectsList, setProjectsList] = useState<ProjectItem[]>(initialData?.projectsList ?? initialProjects);
+  const [profile, setProfile] = useState<ProfileData>(initialData?.profile ?? initialProfileData);
+  const [educationList, setEducationList] = useState<EducationItem[]>(initialData?.educationList ?? initialEducation);
+  const [certificatesList, setCertificatesList] = useState<CertificateItem[]>(initialData?.certificatesList ?? initialCertificates);
 
   const refreshData = async () => {
-    // 1. Instantly load cached/local
-    setProjectsList(getStoredProjects());
-    setProfile(getStoredProfile());
-    setEducationList(getStoredEducation());
-    setCertificatesList(getStoredCertificates());
+    // 1. Instantly load cached/local when not hydrated from SSR
+    if (!hasInitialData) {
+      setProjectsList(getStoredProjects());
+      setProfile(getStoredProfile());
+      setEducationList(getStoredEducation());
+      setCertificatesList(getStoredCertificates());
+    }
 
-    // 2. Fetch fresh data from MySQL API
-    const freshProjects = await fetchProjectsFromApi();
+    // 2. Fetch fresh data from MySQL API in parallel
+    const [freshProjects, freshProfile, freshEdu, freshCert] = await Promise.all([
+      fetchProjectsFromApi(),
+      fetchProfileFromApi(),
+      fetchEducationFromApi(),
+      fetchCertificatesFromApi(),
+    ]);
+
     setProjectsList(freshProjects);
-
-    const freshProfile = await fetchProfileFromApi();
     setProfile(freshProfile);
-
-    const freshEdu = await fetchEducationFromApi();
     setEducationList(freshEdu);
-
-    const freshCert = await fetchCertificatesFromApi();
     setCertificatesList(freshCert);
   };
 
   useEffect(() => {
-    refreshData();
+    // When SSR data is already injected as props, skip redundant initial API calls.
+    if (!hasInitialData) {
+      refreshData();
+    }
 
     const handleUpdate = () => refreshData();
     window.addEventListener('portfolio-data-updated', handleUpdate);
     return () => window.removeEventListener('portfolio-data-updated', handleUpdate);
-  }, []);
+  }, [hasInitialData]);
 
   return { projectsList, profile, educationList, certificatesList, refreshData };
 }

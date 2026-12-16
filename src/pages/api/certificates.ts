@@ -1,21 +1,10 @@
 import type { APIRoute } from 'astro';
 import pool, { initDatabase } from '@/lib/db';
+import { getServerCertificates, invalidatePortfolioCache } from '@/lib/server-portfolio';
 
 export const GET: APIRoute = async () => {
   try {
-    await initDatabase();
-    const [rows]: any = await pool.query('SELECT * FROM certificates ORDER BY id ASC');
-    
-    const certificates = rows.map((r: any) => ({
-      id: r.id,
-      title: r.title,
-      issuer: r.issuer,
-      issueDate: r.issue_date,
-      credentialUrl: r.credential_url,
-      pdfUrl: r.pdf_url,
-      image: r.image,
-      skills: typeof r.skills === 'string' ? JSON.parse(r.skills) : (r.skills || [])
-    }));
+    const certificates = await getServerCertificates();
 
     return new Response(JSON.stringify(certificates), {
       status: 200,
@@ -41,6 +30,7 @@ export const POST: APIRoute = async ({ request }) => {
       'INSERT INTO certificates (title, issuer, issue_date, credential_url, pdf_url, image, skills) VALUES (?, ?, ?, ?, ?, ?, ?)',
       [title, issuer, issueDate, credentialUrl || '', pdfUrl || '', image || '', skillsJson]
     );
+    invalidatePortfolioCache();
 
     return new Response(JSON.stringify({ success: true, id: result.insertId }), {
       status: 201,
@@ -66,6 +56,7 @@ export const PUT: APIRoute = async ({ request }) => {
       'UPDATE certificates SET title = ?, issuer = ?, issue_date = ?, credential_url = ?, pdf_url = ?, image = ?, skills = ? WHERE id = ?',
       [title, issuer, issueDate, credentialUrl || '', pdfUrl || '', image || '', skillsJson, id]
     );
+    invalidatePortfolioCache();
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
@@ -90,6 +81,7 @@ export const DELETE: APIRoute = async ({ request }) => {
     }
 
     await pool.query('DELETE FROM certificates WHERE id = ?', [id]);
+    invalidatePortfolioCache();
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,

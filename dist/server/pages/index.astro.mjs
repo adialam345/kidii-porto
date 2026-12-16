@@ -1,14 +1,15 @@
 import { f as createComponent, k as renderComponent, l as renderScript, r as renderTemplate, m as maybeRenderHead } from '../chunks/astro/server_DA5Sgb9R.mjs';
 import 'piccolore';
-import { $ as $$Layout } from '../chunks/Layout_DW5_s94L.mjs';
+import { $ as $$Layout } from '../chunks/Layout_DuddA8S_.mjs';
 import { jsx, jsxs, Fragment } from 'react/jsx-runtime';
 import * as React from 'react';
-import { useState, useRef, useEffect, useLayoutEffect, useCallback, createContext, forwardRef, useMemo, useImperativeHandle } from 'react';
+import { useRef, useEffect, useLayoutEffect, useCallback, useState, createContext, forwardRef, useMemo, useImperativeHandle } from 'react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { createNoise3D } from 'simplex-noise';
+import { u as usePortfolioData, e as getPortfolioServerData } from '../chunks/server-portfolio_BGdP1AgD.mjs';
 import * as TooltipPrimitive from '@radix-ui/react-tooltip';
-import { GraduationCap, Award, BadgeCheck, Calendar, MapPin, FileText, Eye, ExternalLink, ChevronUp, ChevronDown, X, Download, ArrowUpRight, Github, Linkedin, Instagram, Mail } from 'lucide-react';
+import { GraduationCap, Award, BadgeCheck, Calendar, MapPin, FileText, Eye, ExternalLink, ChevronUp, ChevronDown, X, Download, ArrowUpRight, Github, Mail } from 'lucide-react';
 import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { Slot } from '@radix-ui/react-slot';
@@ -16,13 +17,8 @@ import { cva } from 'class-variance-authority';
 export { renderers } from '../renderers.mjs';
 
 function ParticleBackground() {
-  const [mounted, setMounted] = useState(false);
   const canvasRef = useRef(null);
   useEffect(() => {
-    setMounted(true);
-  }, []);
-  useEffect(() => {
-    if (!mounted) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d", { alpha: true });
@@ -82,7 +78,7 @@ function ParticleBackground() {
       window.removeEventListener("resize", handleResize);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [mounted]);
+  }, []);
   return /* @__PURE__ */ jsx(
     "canvas",
     {
@@ -9633,7 +9629,6 @@ const WavyBackground = ({
   waveOpacity = 0.7,
   ...props
 }) => {
-  const [mounted, setMounted] = useState(false);
   const noise = createNoise3D();
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
@@ -9656,16 +9651,12 @@ const WavyBackground = ({
     "#0a3a52"
   ];
   useEffect(() => {
-    setMounted(true);
-  }, []);
-  useEffect(() => {
-    if (!mounted) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
-    let w = canvas.width = window.innerWidth;
-    let h = canvas.height = window.innerHeight;
+    let w = canvas.width = containerRef.current?.clientWidth || window.innerWidth;
+    let h = canvas.height = containerRef.current?.clientHeight || window.innerHeight;
     let nt = 0;
     let animationId;
     let isVisible = true;
@@ -9676,7 +9667,8 @@ const WavyBackground = ({
         ctx.beginPath();
         ctx.lineWidth = waveWidth || 45;
         ctx.strokeStyle = waveColors[i % waveColors.length];
-        for (let x = 0; x < w + 12; x += 12) {
+        const step = w < 768 ? 16 : 12;
+        for (let x = 0; x < w + step; x += step) {
           const y = noise(x / 800, 0.3 * i, nt) * 100;
           ctx.lineTo(x, y + h * 0.5);
         }
@@ -9686,17 +9678,26 @@ const WavyBackground = ({
     };
     const render = () => {
       if (!ctx || !isVisible) return;
-      ctx.fillStyle = backgroundFill || "black";
-      ctx.globalAlpha = waveOpacity || 0.5;
-      ctx.fillRect(0, 0, w, h);
+      if (backgroundFill) {
+        ctx.fillStyle = backgroundFill;
+        ctx.globalAlpha = waveOpacity || 0.5;
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        ctx.globalAlpha = waveOpacity || 0.5;
+      }
       drawWave(5);
       animationId = requestAnimationFrame(render);
     };
     render();
     const handleResize = () => {
       if (!canvas || !ctx) return;
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
+      const nextW = containerRef.current?.clientWidth || window.innerWidth;
+      const nextH = containerRef.current?.clientHeight || window.innerHeight;
+      if (nextW !== w || Math.abs(nextH - h) > 80) {
+        w = canvas.width = nextW;
+        h = canvas.height = nextH;
+      }
     };
     const handleVisibilityChange = () => {
       if (document.hidden) {
@@ -9732,7 +9733,7 @@ const WavyBackground = ({
       window.removeEventListener("resize", handleResize);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [mounted]);
+  }, []);
   return /* @__PURE__ */ jsxs(
     "div",
     {
@@ -9745,13 +9746,15 @@ const WavyBackground = ({
         /* @__PURE__ */ jsx(
           "canvas",
           {
-            className: "absolute inset-0 z-0 pointer-events-none gpu-accelerated",
+            className: "wavy-canvas absolute inset-0 w-full h-full z-0 pointer-events-none gpu-accelerated",
             ref: canvasRef,
             id: "canvas",
             style: {
               filter: `blur(${blur}px)`,
               WebkitFilter: `blur(${blur}px)`,
-              transform: "translateZ(0)"
+              transform: "translateZ(0)",
+              maskImage: "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
+              WebkitMaskImage: "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)"
             }
           }
         ),
@@ -9760,275 +9763,6 @@ const WavyBackground = ({
     }
   );
 };
-
-const projects = [
-  {
-    id: 1,
-    title: "PONPES MIFTAHUL HUDA | WEBSITE",
-    description: "Pondok Pesantren Miftahul Huda: Sebuah sistem informasi berbasis web menggunakan Laravel untuk manajemen lembaga pendidikan. Fitur utama meliputi autentikasi berbasis peran, manajemen konten dinamis, pendaftaran siswa online, antarmuka responsif, dan arsitektur database yang efisien.",
-    tags: ["Laravel", "Tailwind CSS"],
-    image: "/ponpes.webp",
-    link: "https://github.com/adialam345/ponpes_miftahulhuda"
-  },
-  {
-    id: 2,
-    title: "SISTOK GUDANG | MOBILE",
-    description: "Sisitok Gudang: Adalah aplikasi Android untuk memantau dan mengelola inventaris gudang secara real-time. Fitur utama mencakup pencatatan barang masuk/keluar, manajemen pemasok, autentikasi pengguna, dan sinkronisasi data melalui API dengan arsitektur MVVM dan basis data lokal.",
-    tags: ["Kotlin"],
-    image: "/apkgudang.webp",
-    link: "https://github.com/adialam345/sistok_gudang"
-  },
-  {
-    id: 3,
-    title: "MONITORING SENSOR | MOBILE",
-    description: "Monitoring Sensor: Sebuah aplikasi Android untuk memantau data sensor secara real-time menggunakan teknologi Internet of Things (IoT) dan Firebase Realtime Database. Fitur utama meliputi integrasi layanan Google dan antarmuka modern berbasis Material Design untuk tampilan yang intuitif dan responsif.",
-    tags: ["Kotlin", "Firebase", "IOT"],
-    image: "/sensoriot.webp",
-    link: "https://github.com/adialam345/aplikasi-monitoring-sensor-IOT"
-  },
-  {
-    id: 4,
-    title: "IOT SMART LAMP | WEBSITE",
-    description: "IoT Smart Lamp Monitoring & Control: Sebuah sistem IoT berbasis web untuk memantau dan mengontrol lampu secara real-time menggunakan Firebase Realtime Database. Fitur utama meliputi pemantauan status perangkat, mode otomatis dan manual, deteksi gerakan dengan sensor PIR, serta antarmuka web responsif untuk kendali lampu.",
-    tags: ["IOT", "Firebase"],
-    image: "/iotlampu.webp",
-    link: "https://github.com/adialam345/iot-lampu"
-  },
-  {
-    id: 5,
-    title: "ABSENSI PROJECT | WEBSITE",
-    description: "Sistem Absensi Digital: Sebuah aplikasi web untuk manajemen absensi karyawan dengan fitur canggih seperti deteksi lokasi dengan radius, foto selfie untuk verifikasi kehadiran, dan dashboard real-time. Dibangun menggunakan Laravel dan Tailwind CSS dengan fitur keamanan tinggi dan antarmuka yang user-friendly.",
-    tags: ["Laravel", "Tailwind CSS", "GPS", "Camera API"],
-    image: "/absensi.webp",
-    link: "https://github.com/adialam345/absensi-notepro"
-  },
-  {
-    id: 6,
-    title: "LAUNDRY SYSTEM | WEBSITE",
-    description: "Sistem Manajemen Laundry: Sebuah aplikasi web untuk pengelolaan transaksi laundry, manajemen pelanggan, pelacakan status cucian (proses, cuci, setrika, selesai), cetak nota/struk, dan laporan keuangan. Dibangun menggunakan Laravel dan Tailwind CSS dengan antarmuka yang responsif dan efisien.",
-    tags: ["Laravel", "Tailwind CSS"],
-    image: "/laundry.webp",
-    link: "https://github.com/adialam345/laundry"
-  }
-];
-
-const initialProfileData = {
-  name: "Adi Alam Sami Aji",
-  role1: "I'm a",
-  role2: "FULL-STACK",
-  role3: "DEVELOPER & SOFTWARE ENGINEER",
-  heroBio: "Saya adalah mahasiswa Teknik Informatika Politeknik Negeri Madiun yang berfokus menjadi Full-Stack Developer dan Software Engineer, dengan keahlian dalam pengembangan web/mobile, jaringan MikroTik, serta cybersecurity.",
-  aboutHeadline1: "where",
-  aboutHeadline2: "EXPERIENCE BUILDS CHARACTER",
-  aboutBio: "Saya adalah mahasiswa D3 Teknik Informatika di Politeknik Negeri Madiun (2023–2026) dengan fondasi yang kuat dalam pengembangan aplikasi web & mobile (frontend dan backend), jaringan komputer, serta keamanan siber. Berpengalaman kerja sebagai IT & Network Engineer Intern di Amins Project Teknologi Indonesia dan Technical Support Intern di Notepro Teknikatama, mencakup konfigurasi router MikroTik, penataan infrastruktur jaringan, pengawasan sistem CCTV, serta pengembangan aplikasi web modern menggunakan Laravel, Node.js, Next.js, Python, Tailwind CSS, Firebase, dan Kotlin. Didukung oleh sertifikasi BNSP sebagai Junior Web Developer dan Junior Cyber Security, saya berkomitmen untuk menciptakan solusi perangkat lunak yang aman, responsif, dan inovatif.",
-  profileImage: "/profile.webp",
-  cvUrl: "/CV_Adi_Alam_Sami_Aji_1.pdf",
-  githubUrl: "https://github.com/adialam345",
-  linkedinUrl: "https://www.linkedin.com/in/adi-alam-sami-aji-a62234334/",
-  instagramUrl: "https://www.instagram.com/kidiepie_/",
-  whatsappUrl: "https://wa.me/6287823872633",
-  email: "adialam347@gmail.com"
-};
-const initialEducation = [
-  {
-    id: 1,
-    institution: "Politeknik Negeri Madiun",
-    degree: "D3 Teknik Informatika (Information Technology)",
-    period: "2022 - Sekarang",
-    description: "Fokus pada Software Engineering, Full-Stack Web Development (Laravel & React), Mobile App Development (Kotlin), Internet of Things (IoT), serta Computer Networking & Cybersecurity.",
-    location: "Madiun, Jawa Timur",
-    skills: ["Laravel", "React", "Kotlin", "Python", "IoT", "Cybersecurity", "MySQL", "Node.js"]
-  }
-];
-const initialCertificates = [
-  {
-    id: 1,
-    title: "Junior Web Developer",
-    issuer: "Sertifikasi Kompetensi / BNSP",
-    issueDate: "2024",
-    skills: ["Laravel", "React", "Node.js", "MySQL", "PHP", "Software Engineering"],
-    credentialUrl: "/junior-web-developer.pdf",
-    pdfUrl: "/junior-web-developer.pdf",
-    image: "/junior-web-developer.webp"
-  },
-  {
-    id: 2,
-    title: "Junior Cyber Security",
-    issuer: "Sertifikasi Kompetensi / BNSP",
-    issueDate: "2024",
-    skills: ["Networking", "Cyber Security", "Penetration Testing", "Security Audit"],
-    credentialUrl: "/junior-cyber-security.pdf",
-    pdfUrl: "/junior-cyber-security.pdf",
-    image: "/junior-cyber-security.webp"
-  },
-  {
-    id: 3,
-    title: "IoT & Mobile Application Development with Kotlin",
-    issuer: "Politeknik Negeri Madiun",
-    issueDate: "2023",
-    skills: ["Kotlin", "Firebase", "IoT Sensors", "Material Design"],
-    credentialUrl: "https://github.com/adialam345"
-  },
-  {
-    id: 4,
-    title: "MikroTik Certified Network Associate (MTCNA)",
-    issuer: "MikroTik Academy / PNM",
-    issueDate: "2023",
-    skills: ["MikroTik RouterOS", "Routing", "Subnetting", "Bandwidth Management", "Firewall"],
-    credentialUrl: "https://github.com/adialam345"
-  },
-  {
-    id: 5,
-    title: "IT & Network Technical Support Specialist",
-    issuer: "Notepro Teknikatama",
-    issueDate: "2023",
-    skills: ["Network Infrastructure", "CCTV Surveillance", "Troubleshooting", "Hardware Maintenance"],
-    credentialUrl: "https://github.com/adialam345"
-  }
-];
-const PROJECTS_KEY = "portfolio_projects_data_v1";
-const PROFILE_KEY = "portfolio_profile_data_v1";
-const EDUCATION_KEY = "portfolio_education_data_v1";
-const CERTIFICATES_KEY = "portfolio_certificates_data_v1";
-function getStoredProjects() {
-  if (typeof window === "undefined") return projects;
-  try {
-    const data = localStorage.getItem(PROJECTS_KEY);
-    return data ? JSON.parse(data) : projects;
-  } catch (e) {
-    return projects;
-  }
-}
-async function fetchProjectsFromApi() {
-  try {
-    const res = await fetch("/api/projects");
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        localStorage.setItem(PROJECTS_KEY, JSON.stringify(data));
-        return data;
-      }
-    }
-  } catch (err) {
-    console.warn("Using local cache/defaults for projects:", err);
-  }
-  return getStoredProjects();
-}
-function getStoredProfile() {
-  if (typeof window === "undefined") return initialProfileData;
-  try {
-    const data = localStorage.getItem(PROFILE_KEY);
-    return data ? JSON.parse(data) : initialProfileData;
-  } catch (e) {
-    return initialProfileData;
-  }
-}
-async function fetchProfileFromApi() {
-  try {
-    const res = await fetch("/api/profile");
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.role2) {
-        localStorage.setItem(PROFILE_KEY, JSON.stringify(data));
-        return data;
-      }
-    }
-  } catch (err) {
-    console.warn("Using local cache/defaults for profile:", err);
-  }
-  return getStoredProfile();
-}
-function getStoredEducation() {
-  if (typeof window === "undefined") return initialEducation;
-  try {
-    const data = localStorage.getItem(EDUCATION_KEY);
-    return data ? JSON.parse(data) : initialEducation;
-  } catch (e) {
-    return initialEducation;
-  }
-}
-async function fetchEducationFromApi() {
-  try {
-    const res = await fetch("/api/education");
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        localStorage.setItem(EDUCATION_KEY, JSON.stringify(data));
-        return data;
-      }
-    }
-  } catch (err) {
-    console.warn("Using local cache/defaults for education:", err);
-  }
-  return getStoredEducation();
-}
-function getStoredCertificates() {
-  if (typeof window === "undefined") return initialCertificates;
-  try {
-    const data = localStorage.getItem(CERTIFICATES_KEY);
-    if (!data) return initialCertificates;
-    const parsed = JSON.parse(data);
-    const merged = [...parsed];
-    for (const init of initialCertificates) {
-      if (!merged.some((m) => m.id === init.id || m.title.toLowerCase() === init.title.toLowerCase())) {
-        merged.push(init);
-      }
-    }
-    return merged.map((item) => {
-      const match = initialCertificates.find((init) => init.id === item.id || init.title.toLowerCase() === item.title.toLowerCase());
-      return {
-        ...item,
-        pdfUrl: item.pdfUrl || match?.pdfUrl,
-        image: item.image || match?.image,
-        credentialUrl: item.credentialUrl || match?.credentialUrl
-      };
-    });
-  } catch (e) {
-    return initialCertificates;
-  }
-}
-async function fetchCertificatesFromApi() {
-  try {
-    const res = await fetch("/api/certificates");
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        localStorage.setItem(CERTIFICATES_KEY, JSON.stringify(data));
-        return data;
-      }
-    }
-  } catch (err) {
-    console.warn("Using local cache/defaults for certificates:", err);
-  }
-  return getStoredCertificates();
-}
-function usePortfolioData() {
-  const [projectsList, setProjectsList] = useState(projects);
-  const [profile, setProfile] = useState(initialProfileData);
-  const [educationList, setEducationList] = useState(initialEducation);
-  const [certificatesList, setCertificatesList] = useState(initialCertificates);
-  const refreshData = async () => {
-    setProjectsList(getStoredProjects());
-    setProfile(getStoredProfile());
-    setEducationList(getStoredEducation());
-    setCertificatesList(getStoredCertificates());
-    const freshProjects = await fetchProjectsFromApi();
-    setProjectsList(freshProjects);
-    const freshProfile = await fetchProfileFromApi();
-    setProfile(freshProfile);
-    const freshEdu = await fetchEducationFromApi();
-    setEducationList(freshEdu);
-    const freshCert = await fetchCertificatesFromApi();
-    setCertificatesList(freshCert);
-  };
-  useEffect(() => {
-    refreshData();
-    const handleUpdate = () => refreshData();
-    window.addEventListener("portfolio-data-updated", handleUpdate);
-    return () => window.removeEventListener("portfolio-data-updated", handleUpdate);
-  }, []);
-  return { projectsList, profile, educationList, certificatesList, refreshData };
-}
 
 if (typeof window !== "undefined") {
   gsapWithCSS.registerPlugin(ScrollTrigger, useGSAP);
@@ -10048,8 +9782,9 @@ function SplitText$1({ text, className }) {
     wIdx < words.length - 1 && /* @__PURE__ */ jsx("span", { className: "inline-block", children: " " })
   ] }, wIdx)) });
 }
-function Hero() {
-  const { profile } = usePortfolioData();
+function Hero({ initialProfile }) {
+  const { profile } = usePortfolioData(initialProfile ? { profile: initialProfile } : void 0);
+  const pinRef = useRef(null);
   const containerRef = useRef(null);
   const badgeRef = useRef(null);
   const line1Ref = useRef(null);
@@ -10060,7 +9795,7 @@ function Hero() {
   const scrollHintRef = useRef(null);
   const roleIndex = useRef(0);
   useGSAP(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current || !pinRef.current) return;
     const master = gsapWithCSS.timeline({ defaults: { ease: "power4.out" } });
     master.fromTo(
       badgeRef.current,
@@ -10102,15 +9837,22 @@ function Hero() {
     });
     gsapWithCSS.timeline({
       scrollTrigger: {
-        trigger: containerRef.current,
+        trigger: pinRef.current,
         start: "top top",
         end: "+=70%",
         pin: true,
         pinSpacing: true,
         scrub: 1
       }
-    }).to(badgeRef.current, { y: -30, opacity: 0, scale: 0.9 }, 0).to(line1Ref.current, { y: -60, scale: 1.08, opacity: 0.3, skewX: -6 }, 0).to(line2Ref.current, { y: -60, scale: 1.08, opacity: 0.3, skewX: 6 }, 0).to(bioRef.current, { y: -40, opacity: 0, filter: "blur(8px)" }, 0).to(ctaBtnsRef.current, { y: -30, opacity: 0, scale: 0.9 }, 0).to(scrollHintRef.current, { opacity: 0 }, 0);
-  }, { scope: containerRef });
+    }).to(".wavy-canvas", { opacity: 0.2 }, 0).to(badgeRef.current, { y: -30, opacity: 0, scale: 0.9 }, 0).to(line1Ref.current, { y: -60, scale: 1.08, opacity: 0.3, skewX: -6 }, 0).to(line2Ref.current, { y: -60, scale: 1.08, opacity: 0.3, skewX: 6 }, 0).to(bioRef.current, { y: -40, opacity: 0, filter: "blur(8px)" }, 0).to(ctaBtnsRef.current, { y: -30, opacity: 0, scale: 0.9 }, 0).to(scrollHintRef.current, { opacity: 0 }, 0);
+    document.documentElement.dataset.heroHydrated = "true";
+    window.dispatchEvent(new Event("portfolio:hero-hydrated"));
+  }, { scope: pinRef });
+  useEffect(() => {
+    return () => {
+      delete document.documentElement.dataset.heroHydrated;
+    };
+  }, []);
   useEffect(() => {
     if (!roleWordRef.current) return;
     const el = roleWordRef.current;
@@ -10134,11 +9876,11 @@ function Hero() {
     const id = setInterval(cycle, 2400);
     return () => clearInterval(id);
   }, []);
-  return /* @__PURE__ */ jsx(WavyBackground, { id: "home", children: /* @__PURE__ */ jsx(
+  return /* @__PURE__ */ jsx("div", { ref: pinRef, id: "home", className: "relative", children: /* @__PURE__ */ jsx(WavyBackground, { containerClassName: "min-h-[100svh] sm:min-h-screen", children: /* @__PURE__ */ jsx(
     "div",
     {
       ref: containerRef,
-      className: "flex min-h-[90vh] sm:min-h-screen justify-center items-center relative px-4 sm:px-6 py-16 sm:py-24 text-center",
+      className: "flex min-h-[100svh] sm:min-h-screen justify-center items-center relative px-4 sm:px-6 py-16 sm:py-24 text-center",
       children: /* @__PURE__ */ jsxs("div", { className: "max-w-5xl mx-auto flex flex-col items-center w-full", children: [
         /* @__PURE__ */ jsxs(
           "div",
@@ -10206,7 +9948,7 @@ function Hero() {
         /* @__PURE__ */ jsx("div", { id: "hero-shared-origin", className: "absolute bottom-10 left-1/2 -translate-x-1/2 text-[7vw] sm:text-[9vw] font-display font-black text-white/5 whitespace-nowrap pointer-events-none tracking-tighter select-none z-0 overflow-visible py-2 leading-normal", children: "CRAFTING DIGITAL EXPERIENCES" })
       ] })
     }
-  ) });
+  ) }) });
 }
 
 function Marquee({
@@ -10347,15 +10089,21 @@ const ReviewCard = ({
   );
 };
 function MarqueeDemo() {
-  return /* @__PURE__ */ jsxs("div", { className: "relative mt-8 sm:mt-12 flex h-[140px] sm:h-[180px] w-full flex-col items-center justify-center overflow-hidden bg-transparent", children: [
-    /* @__PURE__ */ jsx(Marquee, { pauseOnHover: true, className: "[--duration:25s] [--gap:1rem]", children: techStack.map((tech) => /* @__PURE__ */ jsx(ReviewCard, { ...tech }, tech.name)) }),
-    /* @__PURE__ */ jsx("div", { className: "pointer-events-none absolute inset-y-0 left-0 w-1/6 sm:w-1/4 bg-gradient-to-r from-black/80 to-transparent" }),
-    /* @__PURE__ */ jsx("div", { className: "pointer-events-none absolute inset-y-0 right-0 w-1/6 sm:w-1/4 bg-gradient-to-l from-black/80 to-transparent" })
-  ] });
+  return /* @__PURE__ */ jsx(
+    "div",
+    {
+      className: "relative mt-8 sm:mt-12 flex h-[140px] sm:h-[180px] w-full flex-col items-center justify-center overflow-hidden bg-transparent",
+      style: {
+        maskImage: "linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%)",
+        WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%)"
+      },
+      children: /* @__PURE__ */ jsx(Marquee, { pauseOnHover: true, className: "[--duration:25s] [--gap:1rem]", children: techStack.map((tech) => /* @__PURE__ */ jsx(ReviewCard, { ...tech }, tech.name)) })
+    }
+  );
 }
 
-function About() {
-  const { profile } = usePortfolioData();
+function About({ initialProfile }) {
+  const { profile } = usePortfolioData(initialProfile ? { profile: initialProfile } : void 0);
   const sectionRef = useRef(null);
   const card3dRef = useRef(null);
   const cardInnerRef = useRef(null);
@@ -10382,7 +10130,14 @@ function About() {
       quickRotateY.current(0);
     }
   }, []);
-  return /* @__PURE__ */ jsxs("section", { id: "about", ref: sectionRef, className: "py-16 sm:py-28 px-4 sm:px-6 overflow-hidden select-none", children: [
+  useEffect(() => {
+    document.documentElement.dataset.aboutHydrated = "true";
+    window.dispatchEvent(new Event("portfolio:about-hydrated"));
+    return () => {
+      delete document.documentElement.dataset.aboutHydrated;
+    };
+  }, []);
+  return /* @__PURE__ */ jsxs("section", { id: "about", ref: sectionRef, className: "py-16 sm:py-28 px-4 sm:px-6 overflow-x-clip select-none", children: [
     /* @__PURE__ */ jsx("div", { className: "max-w-6xl mx-auto", children: /* @__PURE__ */ jsxs("div", { className: "grid md:grid-cols-2 gap-12 md:gap-16 items-center", children: [
       /* @__PURE__ */ jsxs("div", { children: [
         /* @__PURE__ */ jsx("div", { id: "about-shared-target", className: "min-h-[36px] mb-5 flex items-center gap-3 overflow-visible py-1", children: /* @__PURE__ */ jsx("span", { className: "w-8 sm:w-12 h-px bg-emerald-500 inline-block opacity-60 shrink-0", id: "shared-line" }) }),
@@ -10425,7 +10180,7 @@ function About() {
                         /* @__PURE__ */ jsx(
                           "img",
                           {
-                            src: profile.profileImage || "/profile.jpg",
+                            src: profile.profileImage || "/profile.webp",
                             alt: "Profile photo",
                             loading: "eager",
                             decoding: "async",
@@ -10818,8 +10573,13 @@ function scatterAssemble(chars, delay = 0) {
     overwrite: true
   });
 }
-function EducationCertificates() {
-  const { educationList, certificatesList } = usePortfolioData();
+function EducationCertificates({
+  initialEducation,
+  initialCertificates
+}) {
+  const { educationList, certificatesList } = usePortfolioData(
+    initialEducation || initialCertificates ? { educationList: initialEducation, certificatesList: initialCertificates } : void 0
+  );
   const [activeTab, setActiveTab] = useState("all");
   const [selectedCert, setSelectedCert] = useState(null);
   const [showAllCerts, setShowAllCerts] = useState(false);
@@ -11395,8 +11155,8 @@ function getSpherePoints(count = 6) {
   return fibonacciSphere(count, Math.max(220, r));
 }
 const DRAG_THRESHOLD = 8;
-function Projects() {
-  const { projectsList } = usePortfolioData();
+function Projects({ initialProjects }) {
+  const { projectsList } = usePortfolioData(initialProjects ? { projectsList: initialProjects } : void 0);
   const projects = projectsList;
   const sectionRef = useRef(null);
   const sceneRef = useRef(null);
@@ -11408,7 +11168,7 @@ function Projects() {
   const [detail, setDetail] = useState(null);
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [spherePoints, setSpherePoints] = useState(() => getSpherePoints(projects.length));
+  const [spherePoints, setSpherePoints] = useState(() => fibonacciSphere(projects.length, 260));
   useEffect(() => {
     setSpherePoints(getSpherePoints(projects.length));
     const handleResize = () => setSpherePoints(getSpherePoints(projects.length));
@@ -11754,7 +11514,7 @@ function Projects() {
                         /* @__PURE__ */ jsx("div", { className: "overflow-hidden rounded-xl border border-white/10 shadow-[0_8px_40px_rgba(0,0,0,0.6)] group-hover:border-white/30 transition-colors duration-300", children: /* @__PURE__ */ jsx(
                           "img",
                           {
-                            src: project.image || "/ponpes.png",
+                            src: project.image || "/ponpes.webp",
                             alt: project.title,
                             loading: "lazy",
                             decoding: "async",
@@ -12011,8 +11771,8 @@ function SplitChars({ text, baseClass }) {
     i
   )) });
 }
-function Contact() {
-  const { profile } = usePortfolioData();
+function Contact({ initialProfile }) {
+  const { profile } = usePortfolioData(initialProfile ? { profile: initialProfile } : void 0);
   const sectionRef = useRef(null);
   const headingRef = useRef(null);
   const subRef = useRef(null);
@@ -12163,32 +11923,6 @@ function Contact() {
             children: /* @__PURE__ */ jsx(Github, { className: "w-5 h-5 sm:w-6 sm:h-6" })
           }
         ),
-        profile.linkedinUrl && /* @__PURE__ */ jsx(
-          motion.a,
-          {
-            href: profile.linkedinUrl,
-            target: "_blank",
-            rel: "noopener noreferrer",
-            whileHover: { y: -7, scale: 1.12 },
-            whileTap: { scale: 0.9 },
-            className: "contact-icon opacity-0 group p-4 bg-neutral-900/70 border border-white/10 rounded-2xl hover:border-white/35 hover:bg-white/8 backdrop-blur-lg transition-all shadow-lg text-white",
-            "aria-label": "LinkedIn",
-            children: /* @__PURE__ */ jsx(Linkedin, { className: "w-5 h-5 sm:w-6 sm:h-6" })
-          }
-        ),
-        profile.instagramUrl && /* @__PURE__ */ jsx(
-          motion.a,
-          {
-            href: profile.instagramUrl,
-            target: "_blank",
-            rel: "noopener noreferrer",
-            whileHover: { y: -7, scale: 1.12 },
-            whileTap: { scale: 0.9 },
-            className: "contact-icon opacity-0 group p-4 bg-neutral-900/70 border border-white/10 rounded-2xl hover:border-white/35 hover:bg-white/8 backdrop-blur-lg transition-all shadow-lg text-white",
-            "aria-label": "Instagram",
-            children: /* @__PURE__ */ jsx(Instagram, { className: "w-5 h-5 sm:w-6 sm:h-6" })
-          }
-        ),
         (profile.whatsappUrl || "https://wa.me/6287823872633") && /* @__PURE__ */ jsx(
           motion.a,
           {
@@ -12234,7 +11968,7 @@ function Contact() {
 }
 
 function Footer() {
-  const [currentYear, setCurrentYear] = useState("");
+  const [currentYear, setCurrentYear] = useState(() => (/* @__PURE__ */ new Date()).getFullYear().toString());
   useEffect(() => {
     setCurrentYear((/* @__PURE__ */ new Date()).getFullYear().toString());
   }, []);
@@ -12507,12 +12241,12 @@ function ShineBorder({
 if (typeof window !== "undefined") {
   gsapWithCSS.registerPlugin(ScrollTrigger, useGSAP);
 }
-function SafariDemo() {
-  const { projectsList } = usePortfolioData();
+function SafariDemo({ initialProjects }) {
+  const { projectsList } = usePortfolioData(initialProjects ? { projectsList: initialProjects } : void 0);
   const featuredProject = projectsList.find((p) => p.isFeatured) || projectsList[0] || {
     title: "PONPES MIFTAHUL HUDA | WEBSITE",
     description: "Sebuah sistem informasi berbasis web menggunakan Laravel untuk manajemen lembaga pendidikan.",
-    image: "/ponpes.png",
+    image: "/ponpes.webp",
     link: "https://miftahulhudadoho.or.id/"
   };
   const containerRef = useRef(null);
@@ -12591,7 +12325,7 @@ function SafariDemo() {
               {
                 url: featuredProject.link || "https://miftahulhudadoho.or.id/",
                 className: "w-full h-auto",
-                imageSrc: featuredProject.image || "/ponpes.png"
+                imageSrc: featuredProject.image || "/ponpes.webp"
               }
             )
           }
@@ -12601,8 +12335,9 @@ function SafariDemo() {
   ] });
 }
 
-const $$Index = createComponent(($$result, $$props, $$slots) => {
-  return renderTemplate`${renderComponent($$result, "Layout", $$Layout, { "title": "Adi Alam | Portfolio", "description": "Personal portfolio website" }, { "default": ($$result2) => renderTemplate` ${maybeRenderHead()}<main> ${renderComponent($$result2, "ParticleBackground", ParticleBackground, { "client:idle": true, "client:component-hydration": "idle", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/particles", "client:component-export": "ParticleBackground" })} ${renderComponent($$result2, "Hero", Hero, { "client:load": true, "client:component-hydration": "load", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/index", "client:component-export": "Hero" })} ${renderComponent($$result2, "About", About, { "client:load": true, "client:component-hydration": "load", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/about", "client:component-export": "About" })} ${renderComponent($$result2, "EducationCertificates", EducationCertificates, { "client:load": true, "client:component-hydration": "load", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/education-certificates", "client:component-export": "EducationCertificates" })} ${renderComponent($$result2, "SafariDemo", SafariDemo, { "client:load": true, "client:component-hydration": "load", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/recent-project", "client:component-export": "SafariDemo" })} ${renderComponent($$result2, "Projects", Projects, { "client:load": true, "client:component-hydration": "load", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/projects", "client:component-export": "Projects" })} ${renderComponent($$result2, "Contact", Contact, { "client:load": true, "client:component-hydration": "load", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/contact", "client:component-export": "Contact" })} ${renderComponent($$result2, "Footer", Footer, { "client:load": true, "client:component-hydration": "load", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/footer", "client:component-export": "Footer" })} </main> ` })} ${renderScript($$result, "F:/Portofolio-NextJS-Acernity/src/pages/index.astro?astro&type=script&index=0&lang.ts")}`;
+const $$Index = createComponent(async ($$result, $$props, $$slots) => {
+  const { profile, projects, education, certificates } = await getPortfolioServerData();
+  return renderTemplate`${renderComponent($$result, "Layout", $$Layout, { "title": "Adi Alam | Portfolio", "description": "Personal portfolio website" }, { "default": async ($$result2) => renderTemplate` ${maybeRenderHead()}<main> ${renderComponent($$result2, "ParticleBackground", ParticleBackground, { "client:idle": true, "client:component-hydration": "idle", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/particles", "client:component-export": "ParticleBackground" })} ${renderComponent($$result2, "Hero", Hero, { "initialProfile": profile, "client:load": true, "client:component-hydration": "load", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/index", "client:component-export": "Hero" })} ${renderComponent($$result2, "About", About, { "initialProfile": profile, "client:load": true, "client:component-hydration": "load", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/about", "client:component-export": "About" })} ${renderComponent($$result2, "EducationCertificates", EducationCertificates, { "initialEducation": education, "initialCertificates": certificates, "client:visible": { rootMargin: "500px" }, "client:component-hydration": "visible", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/education-certificates", "client:component-export": "EducationCertificates" })} ${renderComponent($$result2, "SafariDemo", SafariDemo, { "initialProjects": projects, "client:visible": { rootMargin: "500px" }, "client:component-hydration": "visible", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/recent-project", "client:component-export": "SafariDemo" })} ${renderComponent($$result2, "Projects", Projects, { "initialProjects": projects, "client:visible": { rootMargin: "500px" }, "client:component-hydration": "visible", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/projects", "client:component-export": "Projects" })} ${renderComponent($$result2, "Contact", Contact, { "initialProfile": profile, "client:visible": { rootMargin: "500px" }, "client:component-hydration": "visible", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/contact", "client:component-export": "Contact" })} ${renderComponent($$result2, "Footer", Footer, { "client:visible": true, "client:component-hydration": "visible", "client:component-path": "F:/Portofolio-NextJS-Acernity/src/components/footer", "client:component-export": "Footer" })} </main> ` })} ${renderScript($$result, "F:/Portofolio-NextJS-Acernity/src/pages/index.astro?astro&type=script&index=0&lang.ts")}`;
 }, "F:/Portofolio-NextJS-Acernity/src/pages/index.astro", void 0);
 
 const $$file = "F:/Portofolio-NextJS-Acernity/src/pages/index.astro";

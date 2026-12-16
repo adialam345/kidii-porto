@@ -4,18 +4,18 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { Safari } from "@/components/ui/safari"
 import { ShineBorder } from "./ui/shine-border"
-import { usePortfolioData } from "@/lib/portfolio-store"
+import { usePortfolioData, type ProjectItem } from "@/lib/portfolio-store"
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger, useGSAP)
 }
 
-export function SafariDemo() {
-  const { projectsList } = usePortfolioData()
+export function SafariDemo({ initialProjects }: { initialProjects?: ProjectItem[] }) {
+  const { projectsList } = usePortfolioData(initialProjects ? { projectsList: initialProjects } : undefined)
   const featuredProject = projectsList.find(p => p.isFeatured) || projectsList[0] || {
     title: 'PONPES MIFTAHUL HUDA | WEBSITE',
     description: 'Sebuah sistem informasi berbasis web menggunakan Laravel untuk manajemen lembaga pendidikan.',
-    image: '/ponpes.png',
+    image: '/ponpes.webp',
     link: 'https://miftahulhudadoho.or.id/'
   }
 
@@ -106,7 +106,7 @@ export function SafariDemo() {
           <Safari
             url={featuredProject.link || "https://miftahulhudadoho.or.id/"}
             className="w-full h-auto"
-            imageSrc={featuredProject.image || "/ponpes.png"}
+            imageSrc={featuredProject.image || "/ponpes.webp"}
           />
         </ShineBorder>
       </div>

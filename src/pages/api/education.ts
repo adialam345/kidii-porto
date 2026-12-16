@@ -1,20 +1,10 @@
 import type { APIRoute } from 'astro';
 import pool, { initDatabase } from '@/lib/db';
+import { getServerEducation, invalidatePortfolioCache } from '@/lib/server-portfolio';
 
 export const GET: APIRoute = async () => {
   try {
-    await initDatabase();
-    const [rows]: any = await pool.query('SELECT * FROM education ORDER BY id ASC');
-    
-    const education = rows.map((r: any) => ({
-      id: r.id,
-      institution: r.institution,
-      degree: r.degree,
-      period: r.period,
-      description: r.description,
-      location: r.location,
-      skills: typeof r.skills === 'string' ? JSON.parse(r.skills) : (r.skills || [])
-    }));
+    const education = await getServerEducation();
 
     return new Response(JSON.stringify(education), {
       status: 200,
@@ -40,6 +30,7 @@ export const POST: APIRoute = async ({ request }) => {
       'INSERT INTO education (institution, degree, period, description, location, skills) VALUES (?, ?, ?, ?, ?, ?)',
       [institution, degree, period, description || '', location || '', skillsJson]
     );
+    invalidatePortfolioCache();
 
     return new Response(JSON.stringify({ success: true, id: result.insertId }), {
       status: 201,
@@ -65,6 +56,7 @@ export const PUT: APIRoute = async ({ request }) => {
       'UPDATE education SET institution = ?, degree = ?, period = ?, description = ?, location = ?, skills = ? WHERE id = ?',
       [institution, degree, period, description || '', location || '', skillsJson, id]
     );
+    invalidatePortfolioCache();
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
@@ -89,6 +81,7 @@ export const DELETE: APIRoute = async ({ request }) => {
     }
 
     await pool.query('DELETE FROM education WHERE id = ?', [id]);
+    invalidatePortfolioCache();
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,

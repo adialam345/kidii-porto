@@ -47,8 +47,18 @@ function scatterAssemble(chars: Element[], delay = 0) {
   })
 }
 
-export function EducationCertificates() {
-  const { educationList, certificatesList } = usePortfolioData()
+export function EducationCertificates({
+  initialEducation,
+  initialCertificates,
+}: {
+  initialEducation?: EducationItem[]
+  initialCertificates?: CertificateItem[]
+}) {
+  const { educationList, certificatesList } = usePortfolioData(
+    initialEducation || initialCertificates
+      ? { educationList: initialEducation, certificatesList: initialCertificates }
+      : undefined
+  )
   const [activeTab, setActiveTab] = useState<'all' | 'education' | 'certificates'>('all')
   const [selectedCert, setSelectedCert] = useState<CertificateItem | null>(null)
   const [showAllCerts, setShowAllCerts] = useState(false)

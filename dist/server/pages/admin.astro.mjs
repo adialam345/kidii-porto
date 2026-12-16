@@ -1,6 +1,6 @@
 import { f as createComponent, k as renderComponent, r as renderTemplate, m as maybeRenderHead } from '../chunks/astro/server_DA5Sgb9R.mjs';
 import 'piccolore';
-import { $ as $$Layout } from '../chunks/Layout_DW5_s94L.mjs';
+import { $ as $$Layout } from '../chunks/Layout_DuddA8S_.mjs';
 export { renderers } from '../renderers.mjs';
 
 const $$Admin = createComponent(($$result, $$props, $$slots) => {

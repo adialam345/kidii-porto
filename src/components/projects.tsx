@@ -3,7 +3,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { ArrowUpRight, X } from 'lucide-react'
-import { usePortfolioData } from '@/lib/portfolio-store'
+import { usePortfolioData, type ProjectItem as StoredProjectItem } from '@/lib/portfolio-store'
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -58,8 +58,8 @@ interface SphereState {
 
 const DRAG_THRESHOLD = 8
 
-export function Projects() {
-  const { projectsList } = usePortfolioData()
+export function Projects({ initialProjects }: { initialProjects?: StoredProjectItem[] }) {
+  const { projectsList } = usePortfolioData(initialProjects ? { projectsList: initialProjects } : undefined)
   const projects = projectsList
 
   const sectionRef      = useRef<HTMLElement>(null)
@@ -73,7 +73,7 @@ export function Projects() {
   const [detail, setDetail]         = useState<DetailState | null>(null)
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
   const [isDragging, setIsDragging] = useState(false)
-  const [spherePoints, setSpherePoints] = useState(() => getSpherePoints(projects.length))
+  const [spherePoints, setSpherePoints] = useState(() => fibonacciSphere(projects.length, 260))
 
   // Run layout effect before paint to immediately calculate mobile sphere points
   useEffect(() => {
@@ -444,7 +444,7 @@ export function Projects() {
                   {/* Card */}
                   <div className="overflow-hidden rounded-xl border border-white/10 shadow-[0_8px_40px_rgba(0,0,0,0.6)] group-hover:border-white/30 transition-colors duration-300">
                     <img
-                      src={project.image || '/ponpes.png'}
+                      src={project.image || '/ponpes.webp'}
                       alt={project.title}
                       loading="lazy"
                       decoding="async"
