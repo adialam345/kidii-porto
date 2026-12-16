@@ -81,9 +81,16 @@ export function About({ initialProfile }: { initialProfile?: ProfileData }) {
               </span>
             </h2>
 
-            <p className="text-neutral-300 text-sm sm:text-base md:text-lg leading-relaxed text-balance">
-              {profile.aboutBio}
-            </p>
+            <div className="border-l border-emerald-500/30 pl-4 sm:pl-5 space-y-3.5 sm:space-y-4 text-[13.5px] sm:text-[15.5px] md:text-[17px] leading-[1.75] sm:leading-[1.8] tracking-[0.005em] text-neutral-300/90 font-normal [text-wrap:pretty]">
+              {(profile.aboutBio || '')
+                .split(/(?<=\.)\s+(?=[A-Z])/)
+                .filter(Boolean)
+                .map((paragraph, idx) => (
+                  <p key={idx} className={idx === 0 ? 'text-neutral-200' : undefined}>
+                    {paragraph}
+                  </p>
+                ))}
+            </div>
 
             {/* Stat cards removed */}
           </div>
