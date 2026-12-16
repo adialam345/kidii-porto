@@ -59,11 +59,29 @@ export function SmoothScroll() {
       }
     }
 
+    const handleProgrammaticScroll = (e: Event) => {
+      const { target, offset = -80, duration = 0.6 } = (e as CustomEvent<{
+        target: HTMLElement | null
+        offset?: number
+        duration?: number
+      }>).detail || {}
+      if (!target) return
+
+      if (lenis) {
+        lenis.scrollTo(target, { offset, duration })
+      } else {
+        const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY + offset)
+        window.scrollTo({ top, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+      }
+    }
+
     // Use capture phase (true) to intercept anchor clicks BEFORE native browser instant jumps occur
     document.addEventListener('click', handleAnchorClick, true)
+    window.addEventListener('portfolio:scroll-to', handleProgrammaticScroll)
 
     return () => {
       document.removeEventListener('click', handleAnchorClick, true)
+      window.removeEventListener('portfolio:scroll-to', handleProgrammaticScroll)
       if (animationFrameId) cancelAnimationFrame(animationFrameId)
       lenis?.destroy()
     }

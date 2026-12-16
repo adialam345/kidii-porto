@@ -74,10 +74,18 @@ export function EducationCertificates({
 
   const handleToggleCerts = () => {
     if (showAllCerts) {
-      setShowAllCerts(false)
+      // Scroll smoothly back to the Certifications heading BEFORE collapsing extra cards,
+      // preventing the page height shrink from snapping the viewport down to Get in Touch.
       if (certsHeadingRef.current) {
-        certsHeadingRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+        window.dispatchEvent(
+          new CustomEvent('portfolio:scroll-to', {
+            detail: { target: certsHeadingRef.current, offset: -80, duration: 0.45 },
+          })
+        )
       }
+      window.setTimeout(() => {
+        setShowAllCerts(false)
+      }, 260)
     } else {
       setShowAllCerts(true)
     }

@@ -21,13 +21,13 @@ export function Safari({
   return (
     <div
       className={cn(
-        "w-full overflow-hidden rounded-xl border border-[#404040] bg-[#171717] shadow-2xl",
+        "w-full max-w-full min-w-0 overflow-hidden rounded-xl border border-[#404040] bg-[#171717] shadow-2xl",
         className
       )}
       {...props}
     >
       {/* Safari Window Chrome */}
-      <div className="relative flex h-10 sm:h-12 items-center justify-between border-b border-[#404040] bg-[#262626] px-3 sm:px-5 select-none">
+      <div className="relative flex h-10 sm:h-12 w-full min-w-0 items-center justify-between gap-2 border-b border-[#404040] bg-[#262626] px-2.5 sm:px-5 select-none">
         {/* Traffic lights & sidebar/nav icons */}
         <div className="flex items-center gap-3 sm:gap-5 shrink-0">
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -46,11 +46,11 @@ export function Safari({
         </div>
 
         {/* Address Bar */}
-        <div className="mx-2 sm:mx-4 flex h-6 sm:h-7 w-full max-w-md items-center justify-between rounded-md bg-[#404040] px-2.5 sm:px-3 text-[11px] sm:text-xs text-[#A3A3A3]">
+        <div className="mx-1 sm:mx-4 flex h-6 sm:h-7 flex-1 min-w-0 max-w-md items-center justify-between rounded-md bg-[#404040] px-2 sm:px-3 text-[11px] sm:text-xs text-[#A3A3A3]">
           <svg className="w-3 h-3 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           </svg>
-          <div className="flex items-center gap-1.5 truncate px-2">
+          <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 px-1.5 sm:px-2">
             <svg className="w-2.5 h-2.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="currentColor">
               <path d="M18 10h-1V7A5 5 0 0 0 7 7v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-9-3a3 3 0 0 1 6 0v3H9V7Z" />
             </svg>
