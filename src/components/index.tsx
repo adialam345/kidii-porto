@@ -40,8 +40,8 @@ export function Hero({ initialProfile }: { initialProfile?: ProfileData }) {
   const pinRef        = useRef<HTMLDivElement>(null)
   const containerRef  = useRef<HTMLDivElement>(null)
   const badgeRef      = useRef<HTMLDivElement>(null)
-  const line1Ref      = useRef<HTMLDivElement>(null)
-  const line2Ref      = useRef<HTMLDivElement>(null)
+  const line1Ref      = useRef<HTMLSpanElement>(null)
+  const line2Ref      = useRef<HTMLSpanElement>(null)
   const roleWordRef   = useRef<HTMLSpanElement>(null)
   const bioRef        = useRef<HTMLParagraphElement>(null)
   const ctaBtnsRef    = useRef<HTMLDivElement>(null)
@@ -206,30 +206,32 @@ export function Hero({ initialProfile }: { initialProfile?: ProfileData }) {
             Available for new projects
           </div>
 
-          {/* Line 1: italic role label + cycling word */}
-          <div
-            ref={line1Ref}
-            className="hero-line1 text-xl sm:text-3xl md:text-5xl lg:text-7xl font-display font-extrabold tracking-tight leading-none flex flex-wrap justify-center items-baseline gap-2 sm:gap-4"
-          >
-            <span className="italic font-light text-neutral-400 text-[0.65em]">
-              <SplitText text={profile.role1 || "I'm a"} />
-            </span>
+          <h1 className="w-full flex flex-col items-center">
+            {/* Line 1: italic role label + cycling word */}
             <span
-              ref={roleWordRef}
-              className="text-white inline-block whitespace-nowrap"
-              style={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)' }}
+              ref={line1Ref}
+              className="hero-line1 text-xl sm:text-3xl md:text-5xl lg:text-7xl font-display font-extrabold tracking-tight leading-none flex flex-wrap justify-center items-baseline gap-2 sm:gap-4"
             >
-              {profile.role2 || 'FULL-STACK'}
+              <span className="italic font-light text-neutral-400 text-[0.65em]">
+                <SplitText text={profile.role1 || "I'm a"} />
+              </span>
+              <span
+                ref={roleWordRef}
+                className="text-white inline-block whitespace-nowrap"
+                style={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)' }}
+              >
+                {profile.role2 || 'FULL-STACK'}
+              </span>
             </span>
-          </div>
 
-          {/* Line 2: DEVELOPER & SOFTWARE ENGINEER */}
-          <div
-            ref={line2Ref}
-            className="hero-line2 mt-2 sm:mt-3 text-xl sm:text-3xl md:text-5xl lg:text-7xl font-display font-extrabold tracking-tight leading-tight text-white flex flex-wrap justify-center items-center gap-x-3 gap-y-1"
-          >
-            <SplitText text={profile.role3 || 'DEVELOPER & ENGINEER'} />
-          </div>
+            {/* Line 2: DEVELOPER & SOFTWARE ENGINEER */}
+            <span
+              ref={line2Ref}
+              className="hero-line2 mt-2 sm:mt-3 text-xl sm:text-3xl md:text-5xl lg:text-7xl font-display font-extrabold tracking-tight leading-tight text-white flex flex-wrap justify-center items-center gap-x-3 gap-y-1"
+            >
+              <SplitText text={profile.role3 || 'DEVELOPER & ENGINEER'} />
+            </span>
+          </h1>
 
           {/* Decorative thin rule */}
           <div className="mt-6 sm:mt-8 w-16 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />

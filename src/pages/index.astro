@@ -11,6 +11,9 @@ import { SafariDemo } from '../components/recent-project';
 import { getPortfolioServerData } from '../lib/server-portfolio';
 
 const { profile, projects, education, certificates } = await getPortfolioServerData();
+const siteOrigin = (Astro.site?.toString() || 'https://kidiepie.tech').replace(/\/$/, '');
+const toAbsUrl = (u?: string) => (!u ? '' : u.startsWith('http') ? u : `${siteOrigin}${u.startsWith('/') ? u : `/${u}`}`);
+
 const featuredProject = projects.find((p) => p.isFeatured) || projects[0];
 const preloadImages = Array.from(
 	new Set([
@@ -19,9 +22,116 @@ const preloadImages = Array.from(
 		...projects.slice(0, 6).map((p) => p.image).filter(Boolean),
 	])
 );
+
+const seoTitle = `${profile.name || 'Adi Alam Sami Aji'} (kidiepie) | Full-Stack Developer & Software Engineer`;
+const seoDescription = profile.heroBio || 'Portfolio Adi Alam Sami Aji — Full-Stack Developer & Software Engineer.';
+const ogImage = toAbsUrl(profile.profileImage || '/profile.webp');
+
+const allSkills = Array.from(
+	new Set([
+		'Full-Stack Web Development',
+		'Software Engineering',
+		'Laravel',
+		'React',
+		'Next.js',
+		'Node.js',
+		'Kotlin',
+		'Python',
+		'Tailwind CSS',
+		'MySQL',
+		'Firebase',
+		'MikroTik',
+		'Cybersecurity',
+		'Internet of Things',
+		...projects.flatMap((p) => p.tags || []),
+		...education.flatMap((e) => e.skills || []),
+		...certificates.flatMap((c) => c.skills || []),
+	])
+);
+
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		{
+			'@type': 'Person',
+			'@id': `${siteOrigin}/#person`,
+			name: profile.name || 'Adi Alam Sami Aji',
+			alternateName: 'kidiepie',
+			url: `${siteOrigin}/`,
+			image: ogImage,
+			jobTitle: 'Full-Stack Developer & Software Engineer',
+			description: profile.aboutBio || seoDescription,
+			email: profile.email ? `mailto:${profile.email}` : undefined,
+			sameAs: [profile.githubUrl, profile.whatsappUrl].filter(Boolean),
+			knowsAbout: allSkills,
+			alumniOf: education.map((edu) => ({
+				'@type': 'EducationalOrganization',
+				name: edu.institution,
+				description: `${edu.degree} (${edu.period})`,
+			})),
+			hasCredential: certificates.map((cert) => ({
+				'@type': 'EducationalOccupationalCredential',
+				name: cert.title,
+				credentialCategory: 'certificate',
+				recognizedBy: {
+					'@type': 'Organization',
+					name: cert.issuer,
+				},
+			})),
+		},
+		{
+			'@type': 'WebSite',
+			'@id': `${siteOrigin}/#website`,
+			url: `${siteOrigin}/`,
+			name: 'kidiepie.tech — Adi Alam Sami Aji Portfolio',
+			description: seoDescription,
+			publisher: { '@id': `${siteOrigin}/#person` },
+			inLanguage: ['id', 'en'],
+		},
+		{
+			'@type': 'ProfilePage',
+			'@id': `${siteOrigin}/#webpage`,
+			url: `${siteOrigin}/`,
+			name: seoTitle,
+			description: seoDescription,
+			isPartOf: { '@id': `${siteOrigin}/#website` },
+			mainEntity: { '@id': `${siteOrigin}/#person` },
+			primaryImageOfPage: {
+				'@type': 'ImageObject',
+				url: ogImage,
+			},
+		},
+		{
+			'@type': 'ItemList',
+			'@id': `${siteOrigin}/#projects`,
+			name: 'Portfolio Projects by Adi Alam Sami Aji',
+			itemListElement: projects.map((proj, index) => ({
+				'@type': 'ListItem',
+				position: index + 1,
+				item: {
+					'@type': 'CreativeWork',
+					name: proj.title,
+					description: proj.description,
+					url: proj.link || `${siteOrigin}/#work`,
+					image: toAbsUrl(proj.image),
+					keywords: (proj.tags || []).join(', '),
+					creator: { '@id': `${siteOrigin}/#person` },
+				},
+			})),
+		},
+	],
+};
 ---
 
-<Layout title="Adi Alam | Portfolio" description="Personal portfolio website" preloadImages={preloadImages}>
+<Layout
+	title={seoTitle}
+	description={seoDescription}
+	keywords={allSkills.join(', ')}
+	canonicalUrl={`${siteOrigin}/`}
+	ogImage={ogImage}
+	preloadImages={preloadImages}
+	jsonLd={jsonLd}
+>
 	<main>
 		<ParticleBackground client:idle />
 		<Hero initialProfile={profile} client:load />

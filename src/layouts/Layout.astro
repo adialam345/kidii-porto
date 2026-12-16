@@ -5,27 +5,66 @@ import { SmoothScroll } from '../components/smooth-scroll';
 interface Props {
 	title?: string;
 	description?: string;
+	keywords?: string;
+	author?: string;
+	canonicalUrl?: string;
+	ogImage?: string;
+	robots?: string;
 	preloadImages?: string[];
+	jsonLd?: Record<string, unknown>;
 }
 
+const siteOrigin = (Astro.site?.toString() || 'https://kidiepie.tech').replace(/\/$/, '');
+
 const { 
-	title = "Adi Alam | Portfolio", 
-	description = "Personal portfolio website",
-	preloadImages = []
+	title = "Adi Alam Sami Aji (kidiepie) | Full-Stack Developer & Software Engineer", 
+	description = "Portfolio resmi Adi Alam Sami Aji (kidiepie), lulusan Teknik Informatika Politeknik Negeri Madiun. Full-Stack Developer, Software Engineer, MikroTik Network & Cybersecurity.",
+	keywords = "Adi Alam Sami Aji, kidiepie, kidiepie.tech, Full-Stack Developer, Software Engineer, Portfolio, Laravel, React, Next.js, Node.js, Kotlin, Python, MikroTik, Cybersecurity, Politeknik Negeri Madiun",
+	author = "Adi Alam Sami Aji",
+	canonicalUrl = `${siteOrigin}${Astro.url.pathname === '/' ? '/' : Astro.url.pathname}`,
+	ogImage = `${siteOrigin}/profile.webp`,
+	robots = "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+	preloadImages = [],
+	jsonLd
 } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en" class="dark bg-[#090a0f]">
+<html lang="id" class="dark bg-[#090a0f]">
 	<head>
 		<meta charset="UTF-8" />
-		<meta name="description" content={description} />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<meta name="keywords" content={keywords} />
+		<meta name="author" content={author} />
+		<meta name="robots" content={robots} />
+		<meta name="googlebot" content={robots} />
+		<link rel="canonical" href={canonicalUrl} />
+		<link rel="alternate" type="text/plain" title="LLMs.txt" href={`${siteOrigin}/llms.txt`} />
+
+		<!-- Open Graph / Facebook / LinkedIn / WhatsApp -->
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="kidiepie.tech" />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content={ogImage} />
+		<meta property="og:image:alt" content={title} />
+		<meta property="og:locale" content="id_ID" />
+		<meta property="og:locale:alternate" content="en_US" />
+
+		<!-- Twitter / X -->
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:url" content={canonicalUrl} />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={ogImage} />
+
 		<meta name="theme-color" content="#090a0f" />
 		<meta name="color-scheme" content="dark" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<meta name="generator" content={Astro.generator} />
-		<title>{title}</title>
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -33,6 +72,9 @@ const {
 		{preloadImages.map((imgUrl) => (
 			<link rel="preload" as="image" href={imgUrl} />
 		))}
+		{jsonLd && (
+			<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+		)}
 	</head>
 	<body class="bg-[#090a0f] text-white font-sans antialiased selection:bg-purple-500 selection:text-white relative overflow-x-clip min-h-screen">
 		<!-- Ambient backdrop glow -->

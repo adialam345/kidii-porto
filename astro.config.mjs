@@ -7,7 +7,7 @@ import compress from 'astro-compress';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://kidiepie.web.id',
+  site: 'https://kidiepie.tech',
   devToolbar: {
     enabled: false,
   },
