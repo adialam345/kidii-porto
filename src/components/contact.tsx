@@ -185,10 +185,10 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
   return (
     <section id="contact" ref={sectionRef} className="relative py-20 sm:py-32 px-4 sm:px-6 overflow-hidden">
 
-      {/* Soft radial glow decoration (zero GPU blur shader on mobile) */}
+      {/* Dark blurry backdrop decoration */}
       <div
         ref={blobRef}
-        className="opacity-0 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] sm:w-[500px] h-[420px] sm:h-[500px] bg-[radial-gradient(circle,rgba(147,51,234,0.14)_0%,rgba(99,102,241,0.06)_45%,transparent_72%)] md:blur-2xl pointer-events-none"
+        className="opacity-0 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] sm:w-[500px] h-[420px] sm:h-[500px] rounded-full bg-[radial-gradient(circle,rgba(12,14,20,0.88)_0%,rgba(9,10,15,0.68)_48%,transparent_74%)] md:blur-2xl md:backdrop-blur-md pointer-events-none"
       />
 
       <div className="relative z-10 max-w-4xl mx-auto text-center flex flex-col items-center">

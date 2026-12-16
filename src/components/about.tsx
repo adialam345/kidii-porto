@@ -103,9 +103,9 @@ export function About({ initialProfile }: { initialProfile?: ProfileData }) {
             className="relative flex justify-center items-center py-6 cursor-pointer"
             style={{ perspective: '1200px' }}
           >
-            {/* Ambient Background Glow (pure radial gradient, zero GPU blur cost) */}
+            {/* Dark blurry backdrop behind 3D card */}
             <div
-              className="absolute w-96 h-96 rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.22)_0%,rgba(168,85,247,0.12)_45%,transparent_72%)] pointer-events-none"
+              className="absolute w-96 h-96 rounded-full bg-[radial-gradient(circle,rgba(9,10,15,0.9)_0%,rgba(15,17,24,0.72)_45%,transparent_72%)] md:backdrop-blur-md pointer-events-none"
               style={{ transform: 'translateZ(-60px)' }}
             />
 
@@ -116,7 +116,7 @@ export function About({ initialProfile }: { initialProfile?: ProfileData }) {
               style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}
             >
               {/* Layer 1: Outer Border & Base Frame (Z: 0px) */}
-              <div className="absolute -inset-1.5 rounded-3xl bg-gradient-to-br from-emerald-500/30 via-purple-500/20 to-white/10 blur-md pointer-events-none" />
+              <div className="absolute -inset-1.5 rounded-3xl bg-gradient-to-br from-white/10 via-neutral-800/40 to-black/60 blur-md pointer-events-none" />
 
               {/* Layer 2: Main Image Card (Depth Z: 20px) */}
               <div

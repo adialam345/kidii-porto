@@ -441,9 +441,9 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
           onPointerCancel={onPointerUpOrCancel}
           aria-label="3D project sphere — drag to rotate, click to open"
         >
-          {/* Ambient glow (pure radial gradient, zero GPU blur shader) */}
+          {/* Dark blurry backdrop at center of sphere */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-[radial-gradient(circle,rgba(147,51,234,0.14)_0%,transparent_70%)]" />
+            <div className="w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-[radial-gradient(circle,rgba(9,10,15,0.88)_0%,rgba(15,17,24,0.65)_48%,transparent_72%)] md:backdrop-blur-md" />
           </div>
 
           {/* Orbit ring guides */}
