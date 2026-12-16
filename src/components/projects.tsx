@@ -92,26 +92,33 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
   })
   const rafRef = useRef<number>()
 
+  const lastTickRef = useRef(0)
+
   // ── RAF: auto-rotate + drag inertia + apply transform ───────────────────────
-  const tick = useCallback(() => {
+  const tick = useCallback((now = 0) => {
     const s = sphere.current
     if (!sphereRef.current) { rafRef.current = requestAnimationFrame(tick); return }
 
+    const dt = lastTickRef.current ? Math.min(32, Math.max(4, now - lastTickRef.current)) / 16.67 : 1
+    lastTickRef.current = now
+
     // Auto-rotate when idle
     if (!s.dragging) {
-      s.targetRotY += 0.18
-      s.velX *= 0.90
-      s.velY *= 0.90
-      s.targetRotX += s.velX
-      s.targetRotY += s.velY
+      s.targetRotY += 0.16 * dt
+      const damp = Math.pow(0.90, dt)
+      s.velX *= damp
+      s.velY *= damp
+      s.targetRotX += s.velX * dt
+      s.targetRotY += s.velY * dt
     }
 
     // Clamp vertical rotation so sphere doesn't flip upside-down
     s.targetRotX = Math.max(-60, Math.min(60, s.targetRotX))
 
     // Lerp toward target
-    s.rotX += (s.targetRotX - s.rotX) * 0.07
-    s.rotY += (s.targetRotY - s.rotY) * 0.07
+    const lerpFactor = Math.min(1, 0.07 * dt)
+    s.rotX += (s.targetRotX - s.rotX) * lerpFactor
+    s.rotY += (s.targetRotY - s.rotY) * lerpFactor
 
     sphereRef.current.style.transform =
       `rotateX(${s.rotX}deg) rotateY(${s.rotY}deg)`
@@ -119,30 +126,32 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     // Update item position + billboard counter-rotation
     const rotXr = s.rotX * Math.PI / 180
     const rotYr = s.rotY * Math.PI / 180
+    const cosYr = Math.cos(rotYr)
+    const sinYr = Math.sin(rotYr)
+    const cosXr = Math.cos(rotXr)
+    const sinXr = Math.sin(rotXr)
+    const counterRot = ` rotateY(${-s.rotY}deg) rotateX(${-s.rotX}deg)`
 
-    itemRefs.current.forEach((el, i) => {
-      if (!el || !spherePoints[i]) return
+    const items = itemRefs.current
+    for (let i = 0; i < items.length; i++) {
+      const el = items[i]
       const pt = spherePoints[i]
+      if (!el || !pt) continue
 
-      // Compute world-space Z after rotY then rotX (for stacking order only)
-      const x1 =  pt.x * Math.cos(rotYr) + pt.z * Math.sin(rotYr)
-      const z1 = -pt.x * Math.sin(rotYr) + pt.z * Math.cos(rotYr)
-      const z2 =  z1   * Math.cos(rotXr) - pt.y * Math.sin(rotXr)
+      const z1 = -pt.x * sinYr + pt.z * cosYr
+      const z2 = z1 * cosXr - pt.y * sinXr
+      const norm = (z2 / 280 + 1) / 2
 
-      const norm = (z2 / 280 + 1) / 2  // 0 = back, 1 = front
-
-      const nextZ = String(Math.round(norm * 100))
+      // Quantize zIndex to 10 buckets to minimize compositor layer re-sorting
+      const nextZ = String(Math.round(norm * 10))
       if (el.dataset.z !== nextZ) {
         el.dataset.z = nextZ
         el.style.zIndex = nextZ
       }
 
       // ── BILLBOARD: counter-rotate so card always faces camera ──────────
-      el.style.transform =
-        `translate3d(${pt.x}px, ${pt.y}px, ${pt.z}px)` +
-        ` rotateY(${-s.rotY}deg)` +
-        ` rotateX(${-s.rotX}deg)`
-    })
+      el.style.transform = `translate3d(${pt.x}px, ${pt.y}px, ${pt.z}px)${counterRot}`
+    }
 
     rafRef.current = requestAnimationFrame(tick)
   }, [spherePoints])
@@ -204,11 +213,21 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     const moveHandler = (e: MouseEvent | TouchEvent) => {
       const s = sphere.current
       if (!s.dragging) return
-      const cl = 'touches' in e ? (e as TouchEvent).touches[0] : e as MouseEvent
+      const isTouch = 'touches' in e
+      const cl = isTouch ? (e as TouchEvent).touches[0] : e as MouseEvent
+      if (!cl) return
       const dx = cl.clientX - s.lastX
       const dy = cl.clientY - s.lastY
-      const dist = Math.hypot(cl.clientX - s.startX, cl.clientY - s.startY)
+      const totalDx = cl.clientX - s.startX
+      const totalDy = cl.clientY - s.startY
+      const dist = Math.hypot(totalDx, totalDy)
       if (!s.moved && dist > DRAG_THRESHOLD) {
+        // On touch devices, let vertical swipes scroll the page smoothly instead of hijacking scroll
+        if (isTouch && Math.abs(totalDy) > Math.abs(totalDx) * 1.3) {
+          s.dragging = false
+          setIsDragging(false)
+          return
+        }
         s.moved = true
         setIsDragging(true)
         setHoveredIdx(null)
@@ -228,8 +247,8 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     }
     document.addEventListener('mousemove', moveHandler, { passive: true })
     document.addEventListener('mouseup', upHandler)
-    document.addEventListener('touchmove', moveHandler, { passive: false })
-    document.addEventListener('touchend', upHandler)
+    document.addEventListener('touchmove', moveHandler, { passive: true })
+    document.addEventListener('touchend', upHandler, { passive: true })
     return () => {
       document.removeEventListener('mousemove', moveHandler)
       document.removeEventListener('mouseup', upHandler)
@@ -241,17 +260,20 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
   // ── Heading scroll entrance ───────────────────────────────────────────────
   useGSAP(() => {
     if (!sectionRef.current) return
+    const alreadyVisible = sectionRef.current.getBoundingClientRect().top < window.innerHeight * 1.05
+    const triggerConfig = alreadyVisible
+      ? {}
+      : { scrollTrigger: { trigger: sectionRef.current, start: 'top 105%', once: true } }
+
     gsap.fromTo('.proj-label, .proj-heading, .proj-sub',
-      { opacity: 0, y: 24 },
-      { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out', stagger: 0.08,
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 95%', once: true } }
+      { opacity: 0, y: 20 },
+      { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out', stagger: 0.06, ...triggerConfig }
     )
-    // Sphere fade-in
+    // Sphere fade-in immediately alongside heading
     if (sceneRef.current) {
       gsap.fromTo(sceneRef.current,
-        { opacity: 0, scale: 0.85 },
-        { opacity: 1, scale: 1, duration: 0.8, ease: 'power3.out',
-          scrollTrigger: { trigger: sectionRef.current, start: 'top 95%', once: true } }
+        { opacity: 0, scale: 0.92 },
+        { opacity: 1, scale: 1, duration: 0.5, ease: 'power3.out', ...triggerConfig }
       )
     }
   }, { scope: sectionRef })
@@ -399,21 +421,21 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
         {/* ── 3D Sphere Scene ──────────────────────────────────────────────── */}
         <div
           ref={sceneRef}
-          className="relative mx-auto flex items-center justify-center w-full touch-none select-none"
+          className="relative mx-auto flex items-center justify-center w-full select-none"
           style={{
             height: 'clamp(360px, 80vw, 580px)',
             perspective: '1000px', WebkitPerspective: '1000px',
             perspectiveOrigin: '50% 50%', WebkitPerspectiveOrigin: '50% 50%',
             cursor,
-            touchAction: 'none',
+            touchAction: 'pan-y',
           }}
           onMouseDown={onPointerDown}
           onTouchStart={onPointerDown}
           aria-label="3D project sphere — drag to rotate, click to open"
         >
-          {/* Ambient glow */}
+          {/* Ambient glow (pure radial gradient, zero GPU blur shader) */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="w-64 sm:w-80 h-64 sm:h-80 rounded-full bg-purple-600/8 blur-[80px]" />
+            <div className="w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-[radial-gradient(circle,rgba(147,51,234,0.14)_0%,transparent_70%)]" />
           </div>
 
           {/* Orbit ring guides */}
@@ -457,8 +479,6 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
                     transform: `translate3d(${pt.x}px, ${pt.y}px, ${pt.z}px)`,
                     WebkitBackfaceVisibility: 'hidden',
                     backfaceVisibility: 'hidden',
-                    WebkitTransformStyle: 'preserve-3d',
-                    transformStyle: 'preserve-3d',
                     cursor,
                   }}
                   onClick={(e) => {
@@ -481,11 +501,11 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
                   onKeyDown={e => { if (e.key === 'Enter') handleOpen(project, i) }}
                 >
                   {/* Card */}
-                  <div className="overflow-hidden rounded-xl border border-white/10 shadow-[0_8px_40px_rgba(0,0,0,0.6)] group-hover:border-white/30 transition-colors duration-300">
+                  <div className="overflow-hidden rounded-xl border border-white/15 md:border-white/10 md:shadow-[0_8px_40px_rgba(0,0,0,0.6)] group-hover:border-white/30 transition-colors duration-300">
                     <img
                       src={project.image || '/ponpes.webp'}
                       alt={project.title}
-                      loading="lazy"
+                      loading="eager"
                       decoding="async"
                       draggable={false}
                       className="w-full aspect-video object-cover pointer-events-none"

@@ -18,7 +18,7 @@ export function ParticleBackground() {
     canvas.height = window.innerHeight
 
     const isMobile = window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches
-    const count = isMobile ? 26 : 65
+    const count = isMobile ? 18 : 65
 
     const particles: Array<{
       x: number
@@ -28,7 +28,7 @@ export function ParticleBackground() {
       speedY: number
     }> = []
 
-    const stepScale = isMobile ? 1.5 : 1
+    const stepScale = isMobile ? 1.8 : 1
     for (let i = 0; i < count; i++) {
       particles.push({
         x: Math.random() * canvas.width,
@@ -42,7 +42,7 @@ export function ParticleBackground() {
     let animationId: number
     let isVisible = true
     let lastTime = 0
-    const minInterval = isMobile ? 32 : 0
+    const minInterval = isMobile ? 42 : 0
 
     function animate(now = 0) {
       if (!ctx || !canvas || !isVisible) return

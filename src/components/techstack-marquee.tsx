@@ -82,7 +82,7 @@ const ReviewCard = ({
                 className="w-8 sm:w-12 h-8 sm:h-12 object-contain transition-all duration-300 group-hover:scale-110"
                 alt={name}
                 src={image}
-                loading="lazy"
+                loading="eager"
                 decoding="async"
               />
               <span className="text-[10px] sm:text-xs font-mono text-neutral-400 group-hover:text-emerald-400 transition-colors font-medium">

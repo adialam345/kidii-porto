@@ -191,44 +191,58 @@ export function EducationCertificates({
     const cardTitleEls = sectionRef.current.querySelectorAll('.edu-card-title')
     const skillTags = sectionRef.current.querySelectorAll('.skill-tag')
 
+    const revealVisibleNow = (el: Element | null) =>
+      Boolean(el && el.getBoundingClientRect().top < window.innerHeight * 1.05)
+
     // On mobile/touch: smooth GPU-friendly transforms (no SplitText char-splitting or backdrop blur stalls)
     if (isMobileOrTouch) {
-      const revealVisibleNow = (el: Element | null) =>
-        Boolean(el && el.getBoundingClientRect().top < window.innerHeight * 0.96)
 
-      gsap.fromTo(
-        [labelRef.current, headingRef.current, subRef.current, tabsRef.current],
-        { opacity: 0, y: 18 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.45,
-          stagger: 0.05,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top 95%',
-            once: true,
-          },
-        }
-      )
-
-      h3Els.forEach((el) => {
+      const headerEls = [labelRef.current, headingRef.current, subRef.current, tabsRef.current]
+      if (revealVisibleNow(sectionRef.current)) {
         gsap.fromTo(
-          el,
+          headerEls,
+          { opacity: 0, y: 14 },
+          { opacity: 1, y: 0, duration: 0.35, stagger: 0.04, ease: 'power3.out' }
+        )
+      } else {
+        gsap.fromTo(
+          headerEls,
           { opacity: 0, y: 14 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.4,
+            duration: 0.35,
+            stagger: 0.04,
             ease: 'power3.out',
-            scrollTrigger: { trigger: el, start: 'top 95%', once: true },
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top 102%',
+              once: true,
+            },
           }
         )
+      }
+
+      h3Els.forEach((el) => {
+        if (revealVisibleNow(el)) {
+          gsap.fromTo(el, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power3.out' })
+        } else {
+          gsap.fromTo(
+            el,
+            { opacity: 0, y: 10 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.3,
+              ease: 'power3.out',
+              scrollTrigger: { trigger: el, start: 'top 102%', once: true },
+            }
+          )
+        }
       })
 
       gsap.set(cardTitleEls, { opacity: 1 })
-      gsap.set(skillTags, { opacity: 0, y: 8, scale: 0.9 })
+      gsap.set(skillTags, { opacity: 0, y: 6, scale: 0.92 })
 
       const cards = Array.from(sectionRef.current.querySelectorAll('.gsap-cert-card'))
       const animateCardAndTags = (batch: Element[]) => {
@@ -236,8 +250,8 @@ export function EducationCertificates({
           opacity: 1,
           y: 0,
           scale: 1,
-          duration: 0.45,
-          stagger: 0.07,
+          duration: 0.35,
+          stagger: 0.05,
           ease: 'power3.out',
           force3D: true,
           overwrite: true,
@@ -249,10 +263,10 @@ export function EducationCertificates({
               opacity: 1,
               y: 0,
               scale: 1,
-              duration: 0.35,
-              stagger: 0.025,
-              delay: 0.1,
-              ease: 'back.out(1.4)',
+              duration: 0.25,
+              stagger: 0.015,
+              delay: 0.06,
+              ease: 'back.out(1.3)',
               force3D: true,
               overwrite: true,
             })
@@ -260,7 +274,7 @@ export function EducationCertificates({
         })
       }
 
-      gsap.set(cards, { opacity: 0, y: 22, scale: 0.96, force3D: true })
+      gsap.set(cards, { opacity: 0, y: 18, scale: 0.97, force3D: true })
       const alreadyVisible = cards.filter((c) => revealVisibleNow(c))
       const pendingCards = cards.filter((c) => !revealVisibleNow(c))
 
@@ -269,7 +283,7 @@ export function EducationCertificates({
       }
       if (pendingCards.length) {
         ScrollTrigger.batch(pendingCards, {
-          start: 'top 96%',
+          start: 'top 104%',
           once: true,
           onEnter: (batch) => animateCardAndTags(batch),
         })
@@ -297,11 +311,15 @@ export function EducationCertificates({
 
     // ── 1. HEADING + label + sub + tabs entrance ───────────────────────────
     const entranceTl = gsap.timeline({
-      scrollTrigger: {
-        trigger: sectionRef.current,
-        start: 'top 92%',
-        once: true,
-      },
+      ...(revealVisibleNow(sectionRef.current)
+        ? {}
+        : {
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top 102%',
+              once: true,
+            },
+          }),
     })
 
     entranceTl
@@ -377,24 +395,35 @@ export function EducationCertificates({
     })
 
     // ── 5. CARDS — 3D reveal ──────────────────────────────────────────────
-    gsap.set('.gsap-cert-card', {
-      opacity: 0, y: 36, scale: 0.94,
-      rotationX: -10, transformPerspective: 900, force3D: true,
+    const desktopCards = Array.from(sectionRef.current.querySelectorAll('.gsap-cert-card'))
+    gsap.set(desktopCards, {
+      opacity: 0, y: 30, scale: 0.95,
+      rotationX: -8, transformPerspective: 900, force3D: true,
     })
 
-    ScrollTrigger.batch('.gsap-cert-card', {
-      start: 'top 95%',
-      once: true,
-      interval: 0.08,
-      batchMax: 4,
-      onEnter: (batch) => {
-        gsap.to(batch, {
-          opacity: 1, y: 0, scale: 1, rotationX: 0,
-          duration: 0.65, stagger: 0.1,
-          ease: 'back.out(1.4)', force3D: true, overwrite: true,
-        })
-      },
-    })
+    const desktopAlreadyVisible = desktopCards.filter((c) => revealVisibleNow(c))
+    const desktopPending = desktopCards.filter((c) => !revealVisibleNow(c))
+
+    const revealDesktopCards = (batch: Element[]) => {
+      gsap.to(batch, {
+        opacity: 1, y: 0, scale: 1, rotationX: 0,
+        duration: 0.5, stagger: 0.08,
+        ease: 'back.out(1.3)', force3D: true, overwrite: true,
+      })
+    }
+
+    if (desktopAlreadyVisible.length) {
+      revealDesktopCards(desktopAlreadyVisible)
+    }
+    if (desktopPending.length) {
+      ScrollTrigger.batch(desktopPending, {
+        start: 'top 102%',
+        once: true,
+        interval: 0.06,
+        batchMax: 4,
+        onEnter: (batch) => revealDesktopCards(batch),
+      })
+    }
 
     ScrollTrigger.refresh()
 

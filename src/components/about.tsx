@@ -62,11 +62,11 @@ export function About({ initialProfile }: { initialProfile?: ProfileData }) {
           {/* ── Text Column ──────────────────────────────────── */}
           <div>
             {/* Target for GSAP Shared Morph */}
-            <div id="about-shared-target" className="min-h-[36px] mb-5 flex items-center gap-3 overflow-visible py-1">
-              <span className="w-8 sm:w-12 h-px bg-emerald-500 inline-block opacity-0 shrink-0" id="shared-line" />
+            <div id="about-shared-target" className="min-h-[36px] mb-5 flex items-center gap-2.5 sm:gap-3 overflow-visible py-1">
+              <span className="w-6 sm:w-12 h-px bg-emerald-500 inline-block opacity-0 shrink-0" id="shared-line" />
               <span
                 id="about-shared-target-text"
-                className="opacity-0 text-xs sm:text-sm font-mono uppercase tracking-[0.25em] text-emerald-400 font-bold m-0 py-1 px-1 leading-normal inline-block whitespace-nowrap"
+                className="opacity-0 text-[10px] sm:text-sm font-mono uppercase tracking-[0.18em] sm:tracking-[0.25em] text-emerald-400 font-bold m-0 py-1 px-0.5 sm:px-1 leading-normal inline-block whitespace-nowrap"
               >
                 CRAFTING DIGITAL EXPERIENCES
               </span>
@@ -96,9 +96,9 @@ export function About({ initialProfile }: { initialProfile?: ProfileData }) {
             className="relative flex justify-center items-center py-6 cursor-pointer"
             style={{ perspective: '1200px' }}
           >
-            {/* Ambient Background Blur Glow (Depth Z: -60px) */}
+            {/* Ambient Background Glow (pure radial gradient, zero GPU blur cost) */}
             <div
-              className="absolute w-80 h-80 rounded-full blur-[100px] bg-gradient-radial from-emerald-500/25 via-purple-500/15 to-transparent pointer-events-none"
+              className="absolute w-96 h-96 rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.22)_0%,rgba(168,85,247,0.12)_45%,transparent_72%)] pointer-events-none"
               style={{ transform: 'translateZ(-60px)' }}
             />
 
@@ -121,6 +121,7 @@ export function About({ initialProfile }: { initialProfile?: ProfileData }) {
                   alt="Profile photo"
                   loading="eager"
                   decoding="async"
+                  fetchPriority="high"
                   className="w-full h-full object-cover"
                 />
                 {/* Metallic Sheen Overlay */}

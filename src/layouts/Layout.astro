@@ -5,11 +5,13 @@ import { SmoothScroll } from '../components/smooth-scroll';
 interface Props {
 	title?: string;
 	description?: string;
+	preloadImages?: string[];
 }
 
 const { 
 	title = "Adi Alam | Portfolio", 
-	description = "Personal portfolio website" 
+	description = "Personal portfolio website",
+	preloadImages = []
 } = Astro.props;
 ---
 
@@ -26,7 +28,11 @@ const {
 		<title>{title}</title>
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 		<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+		{preloadImages.map((imgUrl) => (
+			<link rel="preload" as="image" href={imgUrl} />
+		))}
 	</head>
 	<body class="bg-[#090a0f] text-white font-sans antialiased selection:bg-purple-500 selection:text-white relative overflow-x-clip min-h-screen">
 		<!-- Ambient backdrop glow -->

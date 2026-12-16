@@ -11,17 +11,25 @@ import { SafariDemo } from '../components/recent-project';
 import { getPortfolioServerData } from '../lib/server-portfolio';
 
 const { profile, projects, education, certificates } = await getPortfolioServerData();
+const featuredProject = projects.find((p) => p.isFeatured) || projects[0];
+const preloadImages = Array.from(
+	new Set([
+		profile.profileImage || '/profile.webp',
+		featuredProject?.image || '/ponpes.webp',
+		...projects.slice(0, 6).map((p) => p.image).filter(Boolean),
+	])
+);
 ---
 
-<Layout title="Adi Alam | Portfolio" description="Personal portfolio website">
+<Layout title="Adi Alam | Portfolio" description="Personal portfolio website" preloadImages={preloadImages}>
 	<main>
 		<ParticleBackground client:idle />
 		<Hero initialProfile={profile} client:load />
 		<About initialProfile={profile} client:load />
-		<EducationCertificates initialEducation={education} initialCertificates={certificates} client:idle />
-		<SafariDemo initialProjects={projects} client:idle />
-		<Projects initialProjects={projects} client:idle />
-		<Contact initialProfile={profile} client:idle />
+		<EducationCertificates initialEducation={education} initialCertificates={certificates} client:load />
+		<SafariDemo initialProjects={projects} client:load />
+		<Projects initialProjects={projects} client:load />
+		<Contact initialProfile={profile} client:load />
 		<Footer client:idle />
 	</main>
 </Layout>
@@ -56,7 +64,7 @@ const { profile, projects, education, certificates } = await getPortfolioServerD
 
 		const buildMorph = () => {
 			morphCtx?.revert();
-			gsap.set(origin, { clearProps: 'x,y,scale,opacity,color' });
+			gsap.set(origin, { clearProps: 'x,y,scale,opacity' });
 			gsap.set(targetText, { opacity: 0 });
 
 			const originRect = origin.getBoundingClientRect();
@@ -80,46 +88,40 @@ const { profile, projects, education, certificates } = await getPortfolioServerD
 					scrollTrigger: {
 						trigger: '#about',
 						start: 'top bottom',
-						end: 'top 30%',
-						scrub: isTouchOrSmall ? 0.2 : 0.8,
-						invalidateOnRefresh: true,
+						// Finish early enough so the morph always lands completely before About centers in view
+						end: isTouchOrSmall ? 'top 62%' : 'top 45%',
+						scrub: isTouchOrSmall ? true : 0.5,
 					},
 				});
 
+				// Pure GPU properties only (transform + opacity) — zero CSS color repaints during scroll
 				tl.fromTo(
 					origin,
 					{
 						x: 0,
 						y: 0,
 						scale: 1,
-						opacity: 0,
-						color: 'rgba(255, 255, 255, 0.05)',
+						force3D: true,
 					},
 					{
 						x: dx,
 						y: dy,
 						scale,
+						force3D: true,
 						ease: 'power2.inOut',
-						duration: 0.96,
+						duration: 0.9,
 					},
 					0
 				)
-				// Fade silhouette in only once scroll morph begins, then hand off at the end
 				.fromTo(
 					origin,
 					{ opacity: 0 },
-					{ opacity: 1, ease: 'power1.out', duration: 0.2 },
+					{ opacity: 0.85, ease: 'power1.out', duration: 0.18 },
 					0
 				)
-				// Keep subtle watermark color while large, shift to emerald-400 as it shrinks into About
-				.fromTo(
-					origin,
-					{ color: 'rgba(255, 255, 255, 0.05)' },
-					{ color: 'rgb(52, 211, 153)', ease: 'power2.in', duration: 0.96 },
-					0
-				)
-				.to(origin, { opacity: 0, duration: 0.04, ease: 'none' }, 0.96)
-				.to(targetText, { opacity: 1, duration: 0.04, ease: 'none' }, 0.96);
+				// Smooth crossfade into the crisp in-flow emerald target text at destination
+				.to(origin, { opacity: 0, duration: 0.22, ease: 'power1.in' }, 0.72)
+				.to(targetText, { opacity: 1, duration: 0.25, ease: 'power1.out' }, 0.72);
 
 				if (line) {
 					gsap.fromTo(
@@ -129,8 +131,8 @@ const { profile, projects, education, certificates } = await getPortfolioServerD
 							opacity: 1,
 							scrollTrigger: {
 								trigger: '#about',
-								start: 'top 40%',
-								end: 'top 25%',
+								start: isTouchOrSmall ? 'top 78%' : 'top 60%',
+								end: isTouchOrSmall ? 'top 62%' : 'top 45%',
 								scrub: true,
 							},
 						}

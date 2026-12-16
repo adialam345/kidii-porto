@@ -25,32 +25,39 @@ export function SafariDemo({ initialProjects }: { initialProjects?: ProjectItem[
   useGSAP(() => {
     if (!containerRef.current || !cardRef.current) return
 
-    // Entrance timeline
+    // Entrance timeline — animate heading, description, and Safari card in parallel
+    // so the featured project photo appears immediately on entering the section.
+    const alreadyVisible = containerRef.current.getBoundingClientRect().top < window.innerHeight * 1.05
     const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: containerRef.current,
-        start: 'top 95%',
-        once: true,
-      },
+      ...(alreadyVisible
+        ? {}
+        : {
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: 'top 105%',
+              once: true,
+            },
+          }),
       defaults: { ease: 'power3.out' }
     })
 
     tl.fromTo(
       '.safari-heading',
-      { opacity: 0, y: 40, skewX: -5 },
-      { opacity: 1, y: 0, skewX: 0, duration: 0.8 }
+      { opacity: 0, y: 24 },
+      { opacity: 1, y: 0, duration: 0.45 },
+      0
     )
     .fromTo(
       '.safari-sub',
-      { opacity: 0, y: 20 },
-      { opacity: 1, y: 0, duration: 0.6 },
-      '-=0.4'
+      { opacity: 0, y: 16 },
+      { opacity: 1, y: 0, duration: 0.45 },
+      0.06
     )
     .fromTo(
       cardRef.current,
-      { opacity: 0, scale: 0.88, rotationX: 15 },
-      { opacity: 1, scale: 1, rotationX: 0, duration: 1, ease: 'power3.out' },
-      '-=0.3'
+      { opacity: 0, y: 20, scale: 0.96 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: 'power3.out' },
+      0.08
     )
 
     // 3D Magnetic tilt on hover

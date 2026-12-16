@@ -260,13 +260,15 @@ export function Hero({ initialProfile }: { initialProfile?: ProfileData }) {
             <div className="w-px h-10 bg-gradient-to-b from-neutral-500 to-transparent" />
           </div>
 
-          {/* GSAP Shared Morph Origin */}
-          <div
-            id="hero-shared-origin"
-            style={{ color: 'rgba(255, 255, 255, 0.05)', transformOrigin: 'center center' }}
-            className="opacity-0 absolute bottom-8 sm:bottom-10 left-1/2 -translate-x-1/2 text-[5.5vw] sm:text-[7vw] md:text-[8vw] font-display font-black whitespace-nowrap pointer-events-none tracking-tighter select-none z-20 py-2 leading-normal"
-          >
-            CRAFTING DIGITAL EXPERIENCES
+          {/* GSAP Shared Morph Origin — centered with flex so GSAP transform never conflicts with translate-x-1/2 */}
+          <div className="pointer-events-none absolute bottom-8 sm:bottom-10 inset-x-0 flex justify-center z-20">
+            <div
+              id="hero-shared-origin"
+              style={{ color: 'rgba(52, 211, 153, 0.22)', transformOrigin: 'center center', willChange: 'transform, opacity' }}
+              className="opacity-0 text-[6vw] sm:text-[7vw] md:text-[8vw] font-display font-black whitespace-nowrap pointer-events-none tracking-tighter select-none py-2 leading-normal"
+            >
+              CRAFTING DIGITAL EXPERIENCES
+            </div>
           </div>
         </div>
         </div>
