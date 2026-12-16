@@ -77,70 +77,63 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
     gsap.set('.contact-char-1', { opacity: 0 })
     gsap.set('.contact-line2', { clipPath: 'polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)' })
 
-    // ── 2. Divider line draw + fast overlapping entrance ──────────────────
-    const alreadyVisible = sectionRef.current.getBoundingClientRect().top < window.innerHeight * 1.02
+    // ── 2. Divider line draw + entrance triggered when heading enters view ──
     const tl = gsap.timeline({
-      ...(alreadyVisible
-        ? {}
-        : {
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 102%',
-              once: true,
-            },
-          }),
+      scrollTrigger: {
+        trigger: headingRef.current || sectionRef.current,
+        start: 'top 88%',
+        toggleActions: 'play none none reverse',
+      },
       defaults: { ease: 'power3.out' },
     })
 
     tl.fromTo(
       dividerRef.current,
       { scaleX: 0, transformOrigin: 'center' },
-      { scaleX: 1, duration: 0.45 },
+      { scaleX: 1, duration: 0.5 },
       0
     )
     // ── 3. "Get in" — character scatter → assemble morph ─────────────────
-    .call(() => {
-      gsap.set('.contact-char-1', {
-        x: () => gsap.utils.random(-50, 50),
-        y: () => gsap.utils.random(-35, 35),
-        rotation: () => gsap.utils.random(-20, 20),
-        scale: 0.6,
-        opacity: 0,
-      })
-    }, [], 0.02)
-    .to(
+    .fromTo(
       '.contact-char-1',
       {
-        opacity: 1, x: 0, y: 0, rotation: 0, scale: 1,
-        duration: 0.5, stagger: { each: 0.025, from: 'random' }, ease: 'back.out(1.4)',
+        x: () => gsap.utils.random(-65, 65),
+        y: () => gsap.utils.random(-45, 45),
+        rotation: () => gsap.utils.random(-30, 30),
+        scale: 0.45,
+        opacity: 0,
       },
-      0.04
+      {
+        opacity: 1, x: 0, y: 0, rotation: 0, scale: 1,
+        duration: 0.7, stagger: { each: 0.035, from: 'random' }, ease: 'back.out(1.5)',
+      },
+      0.06
     )
     // ── 4. "Touch" — wipe clip-path morph ────────────────────────────────
     .fromTo(
       '.contact-line2',
       { clipPath: 'polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)', opacity: 1 },
-      { clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)', duration: 0.45, ease: 'power2.inOut' },
-      0.12
+      { clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)', duration: 0.55, ease: 'power2.inOut' },
+      0.22
     )
     // ── 5. Sub / button / icons ───────────────────────────────────────────
     .fromTo(
       subRef.current,
-      { opacity: 0, y: 14 },
-      { opacity: 1, y: 0, duration: 0.4 },
-      0.18
+      { opacity: 0, y: 16 },
+      { opacity: 1, y: 0, duration: 0.45 },
+      0.34
     )
     .fromTo(
       btnRef.current,
-      { opacity: 0, scale: 0.9 },
-      { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.4)' },
-      0.22
+      { opacity: 0, scale: 0.85 },
+      { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.5)' },
+      0.42
     )
     .fromTo(
       '.contact-icon',
-      { opacity: 0, y: 12, scale: 0.9 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.35, stagger: 0.05 },
-      0.26
+      { opacity: 0, y: 14, scale: 0.85 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.4, stagger: 0.06 },
+      0.48
     )
   }, { scope: sectionRef })
 

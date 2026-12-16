@@ -78,7 +78,12 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
   // Run layout effect before paint to immediately calculate mobile sphere points
   useEffect(() => {
     setSpherePoints(getSpherePoints(projects.length))
-    const handleResize = () => setSpherePoints(getSpherePoints(projects.length))
+    let lastWidth = window.innerWidth
+    const handleResize = () => {
+      if (window.innerWidth === lastWidth) return
+      lastWidth = window.innerWidth
+      setSpherePoints(getSpherePoints(projects.length))
+    }
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
   }, [projects.length])
@@ -94,7 +99,9 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
 
   const lastTickRef = useRef(0)
 
-  // ── RAF: auto-rotate + drag inertia + apply transform ───────────────────────
+  // ── RAF: auto-rotate + drag inertia + 2D perspective projection ────────────
+  // Projecting 3D sphere points directly to flat translate3d + scale avoids
+  // nested preserve-3d perspective bitmap re-sampling on mobile GPUs.
   const tick = useCallback((now = 0) => {
     const s = sphere.current
     if (!sphereRef.current) { rafRef.current = requestAnimationFrame(tick); return }
@@ -120,17 +127,13 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     s.rotX += (s.targetRotX - s.rotX) * lerpFactor
     s.rotY += (s.targetRotY - s.rotY) * lerpFactor
 
-    sphereRef.current.style.transform =
-      `rotateX(${s.rotX}deg) rotateY(${s.rotY}deg)`
-
-    // Update item position + billboard counter-rotation
     const rotXr = s.rotX * Math.PI / 180
     const rotYr = s.rotY * Math.PI / 180
     const cosYr = Math.cos(rotYr)
     const sinYr = Math.sin(rotYr)
     const cosXr = Math.cos(rotXr)
     const sinXr = Math.sin(rotXr)
-    const counterRot = ` rotateY(${-s.rotY}deg) rotateX(${-s.rotX}deg)`
+    const perspectiveDist = 1000
 
     const items = itemRefs.current
     for (let i = 0; i < items.length; i++) {
@@ -138,19 +141,23 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
       const pt = spherePoints[i]
       if (!el || !pt) continue
 
+      const x1 = pt.x * cosYr + pt.z * sinYr
       const z1 = -pt.x * sinYr + pt.z * cosYr
-      const z2 = z1 * cosXr - pt.y * sinXr
-      const norm = (z2 / 280 + 1) / 2
+      const y2 = pt.y * cosXr - z1 * sinXr
+      const z2 = pt.y * sinXr + z1 * cosXr
 
-      // Quantize zIndex to 10 buckets to minimize compositor layer re-sorting
-      const nextZ = String(Math.round(norm * 10))
+      const perspScale = perspectiveDist / Math.max(200, perspectiveDist - z2)
+      const sx = x1 * perspScale
+      const sy = y2 * perspScale
+
+      const norm = (z2 / 280 + 1) / 2
+      const nextZ = String(Math.round(norm * 20))
       if (el.dataset.z !== nextZ) {
         el.dataset.z = nextZ
         el.style.zIndex = nextZ
       }
 
-      // ── BILLBOARD: counter-rotate so card always faces camera ──────────
-      el.style.transform = `translate3d(${pt.x}px, ${pt.y}px, ${pt.z}px)${counterRot}`
+      el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(${perspScale.toFixed(3)})`
     }
 
     rafRef.current = requestAnimationFrame(tick)
@@ -464,8 +471,6 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
             style={{
               width: 0, height: 0,
               position: 'relative',
-              transformStyle: 'preserve-3d', WebkitTransformStyle: 'preserve-3d',
-              transform: 'rotateX(-15deg) rotateY(0deg)', WebkitTransform: 'rotateX(-15deg) rotateY(0deg)',
             }}
           >
             {projects.map((project, i) => {
@@ -476,9 +481,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
                   ref={el => { itemRefs.current[i] = el }}
                   className="absolute group cursor-pointer w-[100px] md:w-[210px] -ml-[50px] md:-ml-[105px] -mt-[28.1px] md:-mt-[59px]"
                   style={{
-                    transform: `translate3d(${pt.x}px, ${pt.y}px, ${pt.z}px)`,
-                    WebkitBackfaceVisibility: 'hidden',
-                    backfaceVisibility: 'hidden',
+                    transform: `translate3d(${pt.x}px, ${pt.y}px, 0)`,
                     cursor,
                   }}
                   onClick={(e) => {
