@@ -29,8 +29,8 @@ export function SafariDemo({ initialProjects }: { initialProjects?: ProjectItem[
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: containerRef.current,
-        start: 'top 80%',
-        toggleActions: 'play none none reverse',
+        start: 'top 95%',
+        once: true,
       },
       defaults: { ease: 'power3.out' }
     })

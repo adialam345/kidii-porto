@@ -65,7 +65,7 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
         scale: 1,
         duration: 1.2,
         ease: 'power2.out',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 80%' },
+        scrollTrigger: { trigger: sectionRef.current, start: 'top 95%', once: true },
         onComplete: morphBlob,
       }
     )
@@ -78,8 +78,8 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: sectionRef.current,
-        start: 'top 70%',
-        toggleActions: 'play none none reverse',
+        start: 'top 92%',
+        once: true,
       },
       defaults: { ease: 'power4.out' },
     })
@@ -121,8 +121,8 @@ export function Contact({ initialProfile }: { initialProfile?: ProfileData }) {
     // ── 5. Sub / button / icons ───────────────────────────────────────────
     .fromTo(
       subRef.current,
-      { opacity: 0, y: 22, filter: 'blur(6px)' },
-      { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.65 },
+      { opacity: 0, y: 18 },
+      { opacity: 1, y: 0, duration: 0.55 },
       '-=0.25'
     )
     .fromTo(

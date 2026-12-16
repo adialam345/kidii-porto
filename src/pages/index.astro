@@ -18,25 +18,24 @@ const { profile, projects, education, certificates } = await getPortfolioServerD
 		<ParticleBackground client:idle />
 		<Hero initialProfile={profile} client:load />
 		<About initialProfile={profile} client:load />
-		<EducationCertificates initialEducation={education} initialCertificates={certificates} client:visible={{ rootMargin: '500px' }} />
-		<SafariDemo initialProjects={projects} client:visible={{ rootMargin: '500px' }} />
-		<Projects initialProjects={projects} client:visible={{ rootMargin: '500px' }} />
-		<Contact initialProfile={profile} client:visible={{ rootMargin: '500px' }} />
-		<Footer client:visible />
+		<EducationCertificates initialEducation={education} initialCertificates={certificates} client:idle />
+		<SafariDemo initialProjects={projects} client:idle />
+		<Projects initialProjects={projects} client:idle />
+		<Contact initialProfile={profile} client:idle />
+		<Footer client:idle />
 	</main>
 </Layout>
 
 <script>
 	import gsap from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
-	import { Flip } from 'gsap/Flip';
 
-	gsap.registerPlugin(ScrollTrigger, Flip);
+	gsap.registerPlugin(ScrollTrigger);
 
-	let flipInitialized = false;
+	let morphCtx: gsap.Context | null = null;
+	let morphBuilt = false;
 
-	const initSharedFlip = () => {
-		if (flipInitialized) return;
+	const setupSharedMorph = () => {
 		if (
 			document.documentElement.dataset.heroHydrated !== 'true' ||
 			document.documentElement.dataset.aboutHydrated !== 'true'
@@ -45,52 +44,119 @@ const { profile, projects, education, certificates } = await getPortfolioServerD
 		}
 
 		const origin = document.getElementById('hero-shared-origin');
-		const target = document.getElementById('about-shared-target');
+		const targetText = document.getElementById('about-shared-target-text');
 		const line = document.getElementById('shared-line');
-		if (!origin || !target) return;
+		const homeEl = document.getElementById('home');
+		const aboutEl = document.getElementById('about');
+		if (!origin || !targetText || !homeEl || !aboutEl) return;
 
-		flipInitialized = true;
+		if (morphBuilt) return;
+		morphBuilt = true;
 
-		// 1. Capture the initial state (large text in Hero)
-		const state = Flip.getState(origin);
+		const buildMorph = () => {
+			morphCtx?.revert();
+			gsap.set(origin, { clearProps: 'x,y,scale,opacity,color' });
+			gsap.set(targetText, { opacity: 0 });
 
-		// 2. Move element in the DOM to the target in About
-		target.appendChild(origin);
+			const originRect = origin.getBoundingClientRect();
+			const targetRect = targetText.getBoundingClientRect();
+			const homeRect = homeEl.getBoundingClientRect();
+			const aboutRect = aboutEl.getBoundingClientRect();
 
-		// 3. Apply the destination styles
-		origin.className = "text-xs sm:text-sm font-mono uppercase tracking-[0.25em] text-emerald-400 font-bold m-0 py-1 px-1 leading-normal inline-block overflow-visible";
+			// Compute relative offsets within #home and #about so the calculation
+			// is exact regardless of current scrollY or Hero pinSpacing.
+			const originCenterYInHome = (originRect.top - homeRect.top) + originRect.height / 2;
+			const targetCenterYInAbout = (targetRect.top - aboutRect.top) + targetRect.height / 2;
 
-		// 4. Animate the transition via ScrollTrigger
-		Flip.from(state, {
-			scale: true,
-			ease: 'power2.inOut',
-			scrollTrigger: {
-				trigger: '#about',
-				start: 'top bottom', // when about enters viewport from bottom
-				end: 'top 30%',      // finish transition slightly before top
-				scrub: 1,
-			}
-		});
+			const scale = originRect.width > 0 ? targetRect.width / originRect.width : 0.25;
+			const dx = (targetRect.left + targetRect.width / 2) - (originRect.left + originRect.width / 2);
+			const dy = (homeEl.offsetHeight + targetCenterYInAbout) - originCenterYInHome;
 
-		// Fade in the decorative line
-		if (line) {
-			gsap.to(line, {
-				opacity: 1,
-				scrollTrigger: {
-					trigger: '#about',
-					start: 'top 35%',
-					end: 'top 20%',
-					scrub: true,
+			morphCtx = gsap.context(() => {
+				const tl = gsap.timeline({
+					scrollTrigger: {
+						trigger: '#about',
+						start: 'top bottom',
+						end: 'top 30%',
+						scrub: 1,
+						invalidateOnRefresh: true,
+					},
+				});
+
+				tl.fromTo(
+					origin,
+					{
+						x: 0,
+						y: 0,
+						scale: 1,
+						opacity: 0,
+						color: 'rgba(255, 255, 255, 0.05)',
+					},
+					{
+						x: dx,
+						y: dy,
+						scale,
+						ease: 'power2.inOut',
+						duration: 0.96,
+					},
+					0
+				)
+				// Fade silhouette in only once scroll morph begins, then hand off at the end
+				.fromTo(
+					origin,
+					{ opacity: 0 },
+					{ opacity: 1, ease: 'power1.out', duration: 0.2 },
+					0
+				)
+				// Keep subtle watermark color while large, shift to emerald-400 as it shrinks into About
+				.fromTo(
+					origin,
+					{ color: 'rgba(255, 255, 255, 0.05)' },
+					{ color: 'rgb(52, 211, 153)', ease: 'power2.in', duration: 0.96 },
+					0
+				)
+				.to(origin, { opacity: 0, duration: 0.04, ease: 'none' }, 0.96)
+				.to(targetText, { opacity: 1, duration: 0.04, ease: 'none' }, 0.96);
+
+				if (line) {
+					gsap.fromTo(
+						line,
+						{ opacity: 0 },
+						{
+							opacity: 1,
+							scrollTrigger: {
+								trigger: '#about',
+								start: 'top 40%',
+								end: 'top 25%',
+								scrub: true,
+							},
+						}
+					);
 				}
 			});
-		}
+		};
 
-		ScrollTrigger.refresh();
+		requestAnimationFrame(() => {
+			ScrollTrigger.refresh();
+			buildMorph();
+		});
+
+		let lastWidth = window.innerWidth;
+		let resizeTimer: number | undefined;
+		window.addEventListener('resize', () => {
+			if (window.innerWidth === lastWidth) return;
+			lastWidth = window.innerWidth;
+			window.clearTimeout(resizeTimer);
+			resizeTimer = window.setTimeout(() => {
+				ScrollTrigger.refresh();
+				buildMorph();
+			}, 200);
+		});
 	};
 
-	window.addEventListener('portfolio:hero-hydrated', initSharedFlip);
-	window.addEventListener('portfolio:about-hydrated', initSharedFlip);
-	initSharedFlip();
+	window.addEventListener('portfolio:hero-hydrated', setupSharedMorph);
+	window.addEventListener('portfolio:about-hydrated', setupSharedMorph);
+	setupSharedMorph();
 </script>
 
 

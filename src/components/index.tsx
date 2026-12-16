@@ -100,36 +100,50 @@ export function Hero({ initialProfile }: { initialProfile?: ProfileData }) {
       delay: 2.5,
     })
 
-    // ── 3. Pinned Section Scrub Transition ────────────────────────────────
-    // Pin the full Hero (including WavyBackground) so the wave canvas doesn't
-    // scroll up and cut across the viewport mid-pin.
-    gsap.timeline({
-      scrollTrigger: {
-        trigger: pinRef.current,
-        start: 'top top',
-        end: '+=70%',
-        pin: true,
-        pinSpacing: true,
-        scrub: 1,
-      },
+    // ── 3. Pinned Section Scrub Transition (desktop) / Natural Scroll Fade (mobile) ──
+    const mm = gsap.matchMedia()
+
+    mm.add('(min-width: 768px) and (pointer: fine)', () => {
+      gsap.timeline({
+        scrollTrigger: {
+          trigger: pinRef.current,
+          start: 'top top',
+          end: '+=70%',
+          pin: true,
+          pinSpacing: true,
+          scrub: 1,
+        },
+      })
+      .to('.wavy-canvas', { opacity: 0.2 }, 0)
+      .to(badgeRef.current, { y: -30, opacity: 0, scale: 0.9 }, 0)
+      .to(line1Ref.current, { y: -60, scale: 1.08, opacity: 0.3, skewX: -6 }, 0)
+      .to(line2Ref.current, { y: -60, scale: 1.08, opacity: 0.3, skewX: 6 }, 0)
+      .to(bioRef.current, { y: -40, opacity: 0 }, 0)
+      .to(ctaBtnsRef.current, { y: -30, opacity: 0, scale: 0.9 }, 0)
+      .to(scrollHintRef.current, { opacity: 0 }, 0)
     })
-    .to('.wavy-canvas', { opacity: 0.2 }, 0)
-    .to(badgeRef.current, { y: -30, opacity: 0, scale: 0.9 }, 0)
-    .to(line1Ref.current, { y: -60, scale: 1.08, opacity: 0.3, skewX: -6 }, 0)
-    .to(line2Ref.current, { y: -60, scale: 1.08, opacity: 0.3, skewX: 6 }, 0)
-    .to(bioRef.current, { y: -40, opacity: 0, filter: 'blur(8px)' }, 0)
-    .to(ctaBtnsRef.current, { y: -30, opacity: 0, scale: 0.9 }, 0)
-    .to(scrollHintRef.current, { opacity: 0 }, 0)
+
+    mm.add('(max-width: 767px), (pointer: coarse)', () => {
+      gsap.timeline({
+        scrollTrigger: {
+          trigger: pinRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.6,
+        },
+      })
+      .to('.wavy-canvas', { opacity: 0.25 }, 0)
+      .to(scrollHintRef.current, { opacity: 0 }, 0)
+    })
 
     document.documentElement.dataset.heroHydrated = 'true'
     window.dispatchEvent(new Event('portfolio:hero-hydrated'))
-  }, { scope: pinRef })
 
-  useEffect(() => {
     return () => {
+      mm.revert()
       delete document.documentElement.dataset.heroHydrated
     }
-  }, [])
+  }, { scope: pinRef })
 
   // ── 5. Role-word cycling morph ─────────────────────────────────────────
   useEffect(() => {
@@ -245,8 +259,12 @@ export function Hero({ initialProfile }: { initialProfile?: ProfileData }) {
             <div className="w-px h-10 bg-gradient-to-b from-neutral-500 to-transparent" />
           </div>
 
-          {/* GSAP Shared Transition Origin */}
-          <div id="hero-shared-origin" className="absolute bottom-10 left-1/2 -translate-x-1/2 text-[7vw] sm:text-[9vw] font-display font-black text-white/5 whitespace-nowrap pointer-events-none tracking-tighter select-none z-0 overflow-visible py-2 leading-normal">
+          {/* GSAP Shared Morph Origin */}
+          <div
+            id="hero-shared-origin"
+            style={{ color: 'rgba(255, 255, 255, 0.05)', transformOrigin: 'center center' }}
+            className="opacity-0 absolute bottom-8 sm:bottom-10 left-1/2 -translate-x-1/2 text-[5.5vw] sm:text-[7vw] md:text-[8vw] font-display font-black whitespace-nowrap pointer-events-none tracking-tighter select-none z-20 py-2 leading-normal"
+          >
             CRAFTING DIGITAL EXPERIENCES
           </div>
         </div>

@@ -10,37 +10,31 @@ if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP)
 }
 
-// ─── Helper: scatter chars to wild random 3D positions ───────────────────────
+// ─── Helper: scatter chars to 3D positions (lightweight, no expensive blur) ──
 function scatterSet(chars: Element[]) {
   gsap.set(chars, {
     opacity: 0,
-    x: () => gsap.utils.random(-500, 500),
-    y: () => gsap.utils.random(-250, 250),
-    z: () => gsap.utils.random(-600, 600),     // deep 3D perspective axis
-    rotationX: () => gsap.utils.random(-360, 360),
-    rotationY: () => gsap.utils.random(-360, 360),
-    rotationZ: () => gsap.utils.random(-360, 360),
-    scale: () => gsap.utils.random(0.3, 3.2),
-    filter: 'blur(10px)',
+    x: () => gsap.utils.random(-180, 180),
+    y: () => gsap.utils.random(-90, 90),
+    rotationX: () => gsap.utils.random(-90, 90),
+    rotationY: () => gsap.utils.random(-90, 90),
+    scale: () => gsap.utils.random(0.6, 1.5),
     force3D: true,
   })
 }
 
-// ─── Helper: chars explode FROM scattered → land on correct positions ─────────
+// ─── Helper: chars assemble smoothly into position ───────────────────────────
 function scatterAssemble(chars: Element[], delay = 0) {
   return gsap.to(chars, {
     opacity: 1,
     x: 0,
     y: 0,
-    z: 0,
     rotationX: 0,
     rotationY: 0,
-    rotationZ: 0,
     scale: 1,
-    filter: 'blur(0px)',
-    duration: 1.35,
-    ease: 'back.out(2.8)',              // massive explosive snap-in effect
-    stagger: { each: 0.04, from: 'random' },   // wide chaos scatter
+    duration: 0.75,
+    ease: 'back.out(1.6)',
+    stagger: { each: 0.02, from: 'random' },
     delay,
     force3D: true,
     overwrite: true,
@@ -192,21 +186,82 @@ export function EducationCertificates({
   useGSAP(() => {
     if (!sectionRef.current || !headingRef.current) return
 
-    // ── SPLIT all text targets ─────────────────────────────────────────────
-    // 1. Main heading h2
+    const isMobileOrTouch = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
+    const h3Els = sectionRef.current.querySelectorAll('.edu-section-title')
+    const cardTitleEls = sectionRef.current.querySelectorAll('.edu-card-title')
+    const skillTags = sectionRef.current.querySelectorAll('.skill-tag')
+
+    // On mobile/touch: skip heavy SplitText char-splitting so elements reveal smoothly without lag
+    if (isMobileOrTouch) {
+      gsap.fromTo(
+        [labelRef.current, headingRef.current, subRef.current, tabsRef.current],
+        { opacity: 0, y: 18 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.5,
+          stagger: 0.06,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 95%',
+            once: true,
+          },
+        }
+      )
+
+      h3Els.forEach((el) => {
+        gsap.fromTo(
+          el,
+          { opacity: 0, y: 14 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.45,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: el, start: 'top 96%', once: true },
+          }
+        )
+      })
+
+      cardTitleEls.forEach((el) => {
+        gsap.set(el, { opacity: 1 })
+      })
+
+      gsap.set(skillTags, { opacity: 1, scale: 1, x: 0, y: 0, rotation: 0 })
+
+      const cards = sectionRef.current.querySelectorAll('.gsap-cert-card')
+      gsap.set(cards, { opacity: 0, y: 24, force3D: true })
+      ScrollTrigger.batch(cards, {
+        start: 'top 96%',
+        once: true,
+        onEnter: (batch) => {
+          gsap.to(batch, {
+            opacity: 1,
+            y: 0,
+            duration: 0.5,
+            stagger: 0.08,
+            ease: 'power3.out',
+            force3D: true,
+            overwrite: true,
+          })
+        },
+      })
+
+      ScrollTrigger.refresh()
+      return
+    }
+
+    // ── Desktop: SPLIT text targets ────────────────────────────────────────
     const headingSplit = SplitText.create(headingRef.current, { type: 'chars' })
     scatterSet(headingSplit.chars)
 
-    // 2. Section sub-headers (h3 inside section)
-    const h3Els = sectionRef.current.querySelectorAll('.edu-section-title')
     const h3Splits = Array.from(h3Els).map(el => {
       const s = SplitText.create(el as HTMLElement, { type: 'chars' })
       scatterSet(s.chars)
       return s
     })
 
-    // 3. Card main titles (institution / cert title h4)
-    const cardTitleEls = sectionRef.current.querySelectorAll('.edu-card-title')
     const cardSplits = Array.from(cardTitleEls).map(el => {
       const s = SplitText.create(el as HTMLElement, { type: 'chars' })
       scatterSet(s.chars)
@@ -214,14 +269,11 @@ export function EducationCertificates({
     })
 
     // ── 1. HEADING + label + sub + tabs entrance ───────────────────────────
-    // FIX "hanya sekali": 'play none restart reset'
-    //   onEnter → play, onLeave → none, onEnterBack → restart, onLeaveBack → reset
-    //   So EVERY time the heading enters viewport, scatter-assemble fires.
     const entranceTl = gsap.timeline({
       scrollTrigger: {
         trigger: sectionRef.current,
-        start: 'top 78%',
-        toggleActions: 'play none restart reset',
+        start: 'top 92%',
+        once: true,
       },
     })
 
@@ -247,95 +299,79 @@ export function EducationCertificates({
       )
 
     // ── 2. Section h3 titles scatter ──────────────────────────────────────
-    // Each h3 gets its own ScrollTrigger — fires independently
     h3Els.forEach((el, i) => {
       const chars = h3Splits[i]?.chars
       if (!chars?.length) return
 
       ScrollTrigger.create({
         trigger: el,
-        start: 'top 85%',
-        toggleActions: 'play none restart reset',
+        start: 'top 94%',
+        once: true,
         onEnter: () => scatterAssemble(chars),
-        onEnterBack: () => scatterAssemble(chars),
-        onLeaveBack: () => scatterSet(chars),
       })
     })
 
-    // ── 3. Card title text scatter — fires when each card enters ──────────
+    // ── 3. Card title text scatter ────────────────────────────────────────
     cardTitleEls.forEach((el, i) => {
       const chars = cardSplits[i]?.chars
       if (!chars?.length) return
 
       ScrollTrigger.create({
         trigger: el,
-        start: 'top 88%',
-        toggleActions: 'play none restart reset',
-        onEnter: () => scatterAssemble(chars, 0.12),   // slight delay after card reveal
-        onEnterBack: () => scatterAssemble(chars, 0.1),
-        onLeaveBack: () => scatterSet(chars),
+        start: 'top 95%',
+        once: true,
+        onEnter: () => scatterAssemble(chars, 0.08),
       })
     })
 
     // ── 4. SKILL TAGS — particle scatter assemble ─────────────────────────
-    const skillTags = sectionRef.current.querySelectorAll('.skill-tag')
-
-    ScrollTrigger.batch(skillTags, {
-      start: 'top 92%',
-      interval: 0.12,
-      batchMax: 8,
-      onEnter: (batch) => {
-        gsap.to(batch, {
-          opacity: 1, scale: 1, x: 0, y: 0, rotation: 0,
-          duration: 0.85, ease: 'back.out(2.8)',
-          stagger: { each: 0.055, from: 'random' },
-          force3D: true, overwrite: true,
-        })
-      },
-      onLeaveBack: (batch) => {
-        gsap.set(batch, {
-          opacity: 0, scale: 0.05,
-          x: () => gsap.utils.random(-200, 200),
-          y: () => gsap.utils.random(-150, 150),
-          rotation: () => gsap.utils.random(-300, 300),
-        })
-      },
-    })
-
-    // Initial scatter for skill tags (farther than the reset)
     gsap.set(skillTags, {
       opacity: 0,
-      scale: () => gsap.utils.random(0.05, 0.8),
-      x: () => gsap.utils.random(-220, 220),
-      y: () => gsap.utils.random(-160, 160),
-      rotation: () => gsap.utils.random(-300, 300),
+      scale: () => gsap.utils.random(0.4, 0.9),
+      x: () => gsap.utils.random(-80, 80),
+      y: () => gsap.utils.random(-50, 50),
+      rotation: () => gsap.utils.random(-45, 45),
       force3D: true,
     })
 
-    // ── 5. CARDS — 3D reveal (scale+opacity+rotationX, no clipPath) ──────
+    ScrollTrigger.batch(skillTags, {
+      start: 'top 96%',
+      once: true,
+      interval: 0.08,
+      batchMax: 10,
+      onEnter: (batch) => {
+        gsap.to(batch, {
+          opacity: 1, scale: 1, x: 0, y: 0, rotation: 0,
+          duration: 0.65, ease: 'back.out(2)',
+          stagger: { each: 0.035, from: 'random' },
+          force3D: true, overwrite: true,
+        })
+      },
+    })
+
+    // ── 5. CARDS — 3D reveal ──────────────────────────────────────────────
     gsap.set('.gsap-cert-card', {
-      opacity: 0, y: 50, scale: 0.88,
-      rotationX: -18, transformPerspective: 900, force3D: true,
+      opacity: 0, y: 36, scale: 0.94,
+      rotationX: -10, transformPerspective: 900, force3D: true,
     })
 
     ScrollTrigger.batch('.gsap-cert-card', {
-      start: 'top 88%',
-      interval: 0.1,
+      start: 'top 95%',
+      once: true,
+      interval: 0.08,
       batchMax: 4,
       onEnter: (batch) => {
         gsap.to(batch, {
           opacity: 1, y: 0, scale: 1, rotationX: 0,
-          duration: 0.75, stagger: 0.12,
+          duration: 0.65, stagger: 0.1,
           ease: 'back.out(1.4)', force3D: true, overwrite: true,
         })
       },
-      onLeaveBack: (batch) => {
-        gsap.set(batch, { opacity: 0, y: 40, scale: 0.9, rotationX: -12 })
-      },
     })
 
+    ScrollTrigger.refresh()
+
     return () => {
-      // Revert all SplitText splits → restore original DOM
       headingSplit.revert()
       h3Splits.forEach(s => s.revert())
       cardSplits.forEach(s => s.revert())

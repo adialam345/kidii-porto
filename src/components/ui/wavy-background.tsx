@@ -154,22 +154,24 @@ export const WavyBackground = ({
     <div
       ref={containerRef}
       className={cn(
-        "min-h-screen w-full flex flex-col items-center justify-center relative overflow-hidden",
+        "min-h-screen w-full flex flex-col items-center justify-center relative overflow-x-clip",
         containerClassName
       )}
     >
-      <canvas
-        className="wavy-canvas absolute inset-0 w-full h-full z-0 pointer-events-none gpu-accelerated"
-        ref={canvasRef}
-        id="canvas"
-        style={{
-          filter: `blur(${blur}px)`,
-          WebkitFilter: `blur(${blur}px)`,
-          transform: "translateZ(0)",
-          maskImage: "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
-          WebkitMaskImage: "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
-        }}
-      ></canvas>
+      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+        <canvas
+          className="wavy-canvas absolute inset-0 w-full h-full pointer-events-none gpu-accelerated"
+          ref={canvasRef}
+          id="canvas"
+          style={{
+            filter: `blur(${blur}px)`,
+            WebkitFilter: `blur(${blur}px)`,
+            transform: "translateZ(0)",
+            maskImage: "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
+          }}
+        ></canvas>
+      </div>
       <div className={cn("relative z-10 w-full", className)} {...props}>
         {children}
       </div>

@@ -145,8 +145,44 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
   }, [spherePoints])
 
   useEffect(() => {
-    rafRef.current = requestAnimationFrame(tick)
-    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current) }
+    let active = true
+    let inView = false
+
+    const startLoop = () => {
+      if (!active || !inView || document.hidden || rafRef.current) return
+      rafRef.current = requestAnimationFrame(tick)
+    }
+
+    const stopLoop = () => {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = undefined
+      }
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting
+        if (inView) startLoop()
+        else stopLoop()
+      },
+      { rootMargin: '120px' }
+    )
+
+    if (sectionRef.current) observer.observe(sectionRef.current)
+
+    const onVisChange = () => {
+      if (document.hidden) stopLoop()
+      else startLoop()
+    }
+    document.addEventListener('visibilitychange', onVisChange)
+
+    return () => {
+      active = false
+      stopLoop()
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', onVisChange)
+    }
   }, [tick])
 
   // ── Drag handlers ─────────────────────────────────────────────────────────
@@ -204,15 +240,15 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     if (!sectionRef.current) return
     gsap.fromTo('.proj-label, .proj-heading, .proj-sub',
       { opacity: 0, y: 24 },
-      { opacity: 1, y: 0, duration: 0.75, ease: 'power3.out', stagger: 0.1,
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 82%', toggleActions: 'play none none reverse' } }
+      { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out', stagger: 0.08,
+        scrollTrigger: { trigger: sectionRef.current, start: 'top 95%', once: true } }
     )
     // Sphere fade-in
     if (sceneRef.current) {
       gsap.fromTo(sceneRef.current,
-        { opacity: 0, scale: 0.8 },
-        { opacity: 1, scale: 1, duration: 1.1, ease: 'power3.out',
-          scrollTrigger: { trigger: sectionRef.current, start: 'top 75%', toggleActions: 'play none none reverse' } }
+        { opacity: 0, scale: 0.85 },
+        { opacity: 1, scale: 1, duration: 0.8, ease: 'power3.out',
+          scrollTrigger: { trigger: sectionRef.current, start: 'top 95%', once: true } }
       )
     }
   }, { scope: sectionRef })

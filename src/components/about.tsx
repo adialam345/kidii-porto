@@ -17,14 +17,20 @@ export function About({ initialProfile }: { initialProfile?: ProfileData }) {
   const quickRotateY = useRef<((val: number) => void) | null>(null)
 
   useGSAP(() => {
-    if (!cardInnerRef.current) return
-
-    // Register high-performance quickTo setters
-    quickRotateX.current = gsap.quickTo(cardInnerRef.current, 'rotateX', { duration: 0.45, ease: 'power2.out' })
-    quickRotateY.current = gsap.quickTo(cardInnerRef.current, 'rotateY', { duration: 0.45, ease: 'power2.out' })
-
-
+    if (cardInnerRef.current) {
+      // Register high-performance quickTo setters
+      quickRotateX.current = gsap.quickTo(cardInnerRef.current, 'rotateX', { duration: 0.45, ease: 'power2.out' })
+      quickRotateY.current = gsap.quickTo(cardInnerRef.current, 'rotateY', { duration: 0.45, ease: 'power2.out' })
+    }
   }, { scope: sectionRef })
+
+  useEffect(() => {
+    document.documentElement.dataset.aboutHydrated = 'true'
+    window.dispatchEvent(new Event('portfolio:about-hydrated'))
+    return () => {
+      delete document.documentElement.dataset.aboutHydrated
+    }
+  }, [])
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!card3dRef.current || !quickRotateX.current || !quickRotateY.current) return
@@ -48,14 +54,6 @@ export function About({ initialProfile }: { initialProfile?: ProfileData }) {
     }
   }, [])
 
-  useEffect(() => {
-    document.documentElement.dataset.aboutHydrated = 'true'
-    window.dispatchEvent(new Event('portfolio:about-hydrated'))
-    return () => {
-      delete document.documentElement.dataset.aboutHydrated
-    }
-  }, [])
-
   return (
     <section id="about" ref={sectionRef} className="py-16 sm:py-28 px-4 sm:px-6 overflow-x-clip select-none">
       <div className="max-w-6xl mx-auto">
@@ -63,9 +61,15 @@ export function About({ initialProfile }: { initialProfile?: ProfileData }) {
 
           {/* ── Text Column ──────────────────────────────────── */}
           <div>
-            {/* Target for GSAP Shared Transition (Flip) */}
+            {/* Target for GSAP Shared Morph */}
             <div id="about-shared-target" className="min-h-[36px] mb-5 flex items-center gap-3 overflow-visible py-1">
-              <span className="w-8 sm:w-12 h-px bg-emerald-500 inline-block opacity-60 shrink-0" id="shared-line" />
+              <span className="w-8 sm:w-12 h-px bg-emerald-500 inline-block opacity-0 shrink-0" id="shared-line" />
+              <span
+                id="about-shared-target-text"
+                className="opacity-0 text-xs sm:text-sm font-mono uppercase tracking-[0.25em] text-emerald-400 font-bold m-0 py-1 px-1 leading-normal inline-block whitespace-nowrap"
+              >
+                CRAFTING DIGITAL EXPERIENCES
+              </span>
             </div>
 
             <h2 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-display tracking-tight leading-[1.05] mb-5 sm:mb-6">
