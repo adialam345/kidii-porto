@@ -25,40 +25,22 @@ export function SafariDemo({ initialProjects }: { initialProjects?: ProjectItem[
   useGSAP(() => {
     if (!containerRef.current || !cardRef.current) return
 
-    // Entrance timeline — animate heading, description, and Safari card in parallel
-    // so the featured project photo appears immediately on entering the section.
-    const alreadyVisible = containerRef.current.getBoundingClientRect().top < window.innerHeight * 1.05
-    const tl = gsap.timeline({
-      ...(alreadyVisible
-        ? {}
-        : {
-            scrollTrigger: {
-              trigger: containerRef.current,
-              start: 'top 105%',
-              once: true,
-            },
-          }),
-      defaults: { ease: 'power3.out' }
-    })
+    // Animate in with gsap.from() only if still below the viewport so SSR content is never stuck hidden
+    const alreadyVisible = containerRef.current.getBoundingClientRect().top < window.innerHeight * 0.98
+    if (!alreadyVisible) {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: containerRef.current,
+          start: 'top 98%',
+          once: true,
+        },
+        defaults: { ease: 'power3.out' }
+      })
 
-    tl.fromTo(
-      '.safari-heading',
-      { opacity: 0, y: 24 },
-      { opacity: 1, y: 0, duration: 0.45 },
-      0
-    )
-    .fromTo(
-      '.safari-sub',
-      { opacity: 0, y: 16 },
-      { opacity: 1, y: 0, duration: 0.45 },
-      0.06
-    )
-    .fromTo(
-      cardRef.current,
-      { opacity: 0, y: 20, scale: 0.96 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: 'power3.out' },
-      0.08
-    )
+      tl.from('.safari-heading', { opacity: 0, y: 20, duration: 0.4 }, 0)
+        .from('.safari-sub', { opacity: 0, y: 14, duration: 0.4 }, 0.05)
+        .from(cardRef.current, { opacity: 0, y: 18, scale: 0.96, duration: 0.45 }, 0.08)
+    }
 
     // 3D Magnetic tilt on hover
     const el = cardRef.current
@@ -95,15 +77,15 @@ export function SafariDemo({ initialProjects }: { initialProjects?: ProjectItem[
 
   return (
     <div ref={containerRef} className="w-full py-4 sm:py-12 my-2 sm:my-6">
-      <h2 className="safari-heading opacity-0 text-xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight font-display mb-3 flex justify-center items-center px-4 text-center text-white break-words leading-snug">
+      <h2 className="safari-heading text-xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight font-display mb-3 flex justify-center items-center px-4 text-center text-white break-words leading-snug">
         {featuredProject.title || "Latest Projects"}
       </h2>
-      <p className="safari-sub opacity-0 mt-6 text-sm sm:text-base md:text-lg lg:text-xl text-center text-neutral-300 max-w-2xl mb-10 mx-auto px-4 leading-relaxed text-balance">
+      <p className="safari-sub mt-6 text-sm sm:text-base md:text-lg lg:text-xl text-center text-neutral-300 max-w-2xl mb-10 mx-auto px-4 leading-relaxed text-balance">
         {featuredProject.description}
       </p>
       <div 
         ref={cardRef}
-        className="relative w-full flex items-center justify-center px-3 sm:px-8 opacity-0"
+        className="relative w-full flex items-center justify-center px-3 sm:px-8"
       >
         <ShineBorder
           borderWidth={2}

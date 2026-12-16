@@ -52,44 +52,56 @@ export function Hero({ initialProfile }: { initialProfile?: ProfileData }) {
     if (!containerRef.current || !pinRef.current) return
 
     // ── 1. Cinematic Entrance + Pinned Scrub Timeline ──────────────────────
+    const isMobileOrTouch = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
     const master = gsap.timeline({ defaults: { ease: 'power4.out' } })
 
-    master
-      .fromTo(
-        badgeRef.current,
-        { opacity: 0, y: -16, scale: 0.85 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.65 }
-      )
-      .fromTo(
-        '.hero-line1 .split-char',
-        { opacity: 0, y: 80, skewX: -12, scale: 0.85 },
-        { opacity: 1, y: 0, skewX: 0, scale: 1, duration: 0.8, stagger: { each: 0.04, from: 'start' } },
-        '-=0.2'
-      )
-      .fromTo(
-        '.hero-line2 .split-char',
-        { opacity: 0, y: 80, skewX: -10, scale: 0.85 },
-        { opacity: 1, y: 0, skewX: 0, scale: 1, duration: 0.75, stagger: { each: 0.025, from: 'start' } },
-        '-=0.55'
-      )
-      .fromTo(
-        bioRef.current,
-        { opacity: 0, y: 24 },
-        { opacity: 1, y: 0, duration: 0.65 },
-        '-=0.4'
-      )
-      .fromTo(
-        '.hero-cta-btn',
-        { opacity: 0, y: 22, scale: 0.92 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.55, stagger: 0.1 },
-        '-=0.4'
-      )
-      .fromTo(
-        scrollHintRef.current,
-        { opacity: 0, y: 10 },
-        { opacity: 1, y: 0, duration: 0.5 },
-        '-=0.2'
-      )
+    if (isMobileOrTouch) {
+      // Lightweight line-level entrance on mobile (avoids 35+ char transforms at t=0)
+      master
+        .fromTo(badgeRef.current, { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.4 })
+        .fromTo(line1Ref.current, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5 }, '-=0.2')
+        .fromTo(line2Ref.current, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5 }, '-=0.35')
+        .fromTo(bioRef.current, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45 }, '-=0.3')
+        .fromTo('.hero-cta-btn', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.06 }, '-=0.25')
+        .fromTo(scrollHintRef.current, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35 }, '-=0.15')
+    } else {
+      master
+        .fromTo(
+          badgeRef.current,
+          { opacity: 0, y: -16, scale: 0.85 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.65 }
+        )
+        .fromTo(
+          '.hero-line1 .split-char',
+          { opacity: 0, y: 80, skewX: -12, scale: 0.85 },
+          { opacity: 1, y: 0, skewX: 0, scale: 1, duration: 0.8, stagger: { each: 0.04, from: 'start' } },
+          '-=0.2'
+        )
+        .fromTo(
+          '.hero-line2 .split-char',
+          { opacity: 0, y: 80, skewX: -10, scale: 0.85 },
+          { opacity: 1, y: 0, skewX: 0, scale: 1, duration: 0.75, stagger: { each: 0.025, from: 'start' } },
+          '-=0.55'
+        )
+        .fromTo(
+          bioRef.current,
+          { opacity: 0, y: 24 },
+          { opacity: 1, y: 0, duration: 0.65 },
+          '-=0.4'
+        )
+        .fromTo(
+          '.hero-cta-btn',
+          { opacity: 0, y: 22, scale: 0.92 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.55, stagger: 0.1 },
+          '-=0.4'
+        )
+        .fromTo(
+          scrollHintRef.current,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.5 },
+          '-=0.2'
+        )
+    }
 
     // ── 2. Scroll-hint bounce loop ────────────────────────────────────────
     gsap.to(scrollHintRef.current, {

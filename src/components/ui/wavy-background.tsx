@@ -93,6 +93,8 @@ export const WavyBackground = ({
       }
     };
 
+    let delayTimer: number | undefined;
+
     const render = (now = 0) => {
       if (!ctx || !isVisible) return;
       animationId = requestAnimationFrame(render);
@@ -112,7 +114,18 @@ export const WavyBackground = ({
       drawWave(5);
     };
 
-    render();
+    // Draw initial frame immediately, then on mobile defer the continuous loop
+    // briefly so Hero text entrance runs without GPU contention.
+    if (isMobile) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalAlpha = waveOpacity || 0.5;
+      drawWave(5);
+      delayTimer = window.setTimeout(() => {
+        if (isVisible) render();
+      }, 450);
+    } else {
+      render();
+    }
 
     const handleResize = () => {
       if (!canvas || !ctx) return;
@@ -161,6 +174,7 @@ export const WavyBackground = ({
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
+      if (delayTimer) clearTimeout(delayTimer);
       cancelAnimationFrame(animationId);
       observer.disconnect();
       window.removeEventListener("resize", handleResize);

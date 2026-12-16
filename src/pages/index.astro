@@ -26,10 +26,10 @@ const preloadImages = Array.from(
 		<ParticleBackground client:idle />
 		<Hero initialProfile={profile} client:load />
 		<About initialProfile={profile} client:load />
-		<EducationCertificates initialEducation={education} initialCertificates={certificates} client:load />
-		<SafariDemo initialProjects={projects} client:load />
-		<Projects initialProjects={projects} client:load />
-		<Contact initialProfile={profile} client:load />
+		<EducationCertificates initialEducation={education} initialCertificates={certificates} client:idle />
+		<SafariDemo initialProjects={projects} client:idle />
+		<Projects initialProjects={projects} client:idle />
+		<Contact initialProfile={profile} client:idle />
 		<Footer client:idle />
 	</main>
 </Layout>

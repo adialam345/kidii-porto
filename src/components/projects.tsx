@@ -111,7 +111,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     // Auto-rotate when idle
     if (!s.dragging) {
       s.targetRotY += 0.16 * dt
-      const damp = Math.pow(0.94, dt)
+      const damp = Math.pow(0.92, dt)
       s.velX *= damp
       s.velY *= damp
       s.targetRotX += s.velX * dt
@@ -121,8 +121,8 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     // Clamp vertical rotation so sphere doesn't flip upside-down
     s.targetRotX = Math.max(-60, Math.min(60, s.targetRotX))
 
-    // Track finger/mouse tightly during drag; coast smoothly after release
-    const baseLerp = s.dragging ? 0.38 : 0.12
+    // Track finger/mouse smoothly without twitchiness; coast smoothly after release
+    const baseLerp = s.dragging ? 0.22 : 0.10
     const lerpFactor = Math.min(1, baseLerp * dt)
     s.rotX += (s.targetRotX - s.rotX) * lerpFactor
     s.rotY += (s.targetRotY - s.rotY) * lerpFactor
@@ -222,27 +222,22 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
       const isTouch = 'touches' in e
       const cl = isTouch ? (e as TouchEvent).touches[0] : e as MouseEvent
       if (!cl) return
-      const dx = cl.clientX - s.lastX
-      const dy = cl.clientY - s.lastY
+      const dx = Math.max(-40, Math.min(40, cl.clientX - s.lastX))
+      const dy = Math.max(-40, Math.min(40, cl.clientY - s.lastY))
       const totalDx = cl.clientX - s.startX
       const totalDy = cl.clientY - s.startY
       const dist = Math.hypot(totalDx, totalDy)
       if (!s.moved && dist > DRAG_THRESHOLD) {
-        // On touch devices, let vertical swipes scroll the page smoothly instead of hijacking scroll
-        if (isTouch && Math.abs(totalDy) > Math.abs(totalDx) * 1.3) {
-          s.dragging = false
-          return
-        }
         s.moved = true
         if (sceneRef.current) sceneRef.current.style.cursor = 'grabbing'
       }
       if (!s.moved) return
-      // Slightly higher sensitivity on narrow mobile screens for natural swipe feel
-      const sens = isTouch || window.innerWidth < 768 ? 0.55 : 0.35
-      s.velY = dx * sens * 0.5 + s.velY * 0.5
-      s.velX = -dy * 0.25 * 0.5 + s.velX * 0.5
+      // Controlled drag sensitivity on both mobile and desktop
+      const sens = isTouch || window.innerWidth < 768 ? 0.26 : 0.30
+      s.velY = dx * sens * 0.45 + s.velY * 0.55
+      s.velX = -dy * 0.20 * 0.45 + s.velX * 0.55
       s.targetRotY += dx * sens
-      s.targetRotX -= dy * 0.25
+      s.targetRotX -= dy * 0.20
       s.lastX = cl.clientX; s.lastY = cl.clientY
     }
     const upHandler = () => {
@@ -264,24 +259,20 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     }
   }, [])
 
-  // ── Heading scroll entrance ───────────────────────────────────────────────
+  // ── Heading scroll entrance (animate from() only when still below viewport) ─
   useGSAP(() => {
     if (!sectionRef.current) return
-    const alreadyVisible = sectionRef.current.getBoundingClientRect().top < window.innerHeight * 1.05
-    const triggerConfig = alreadyVisible
-      ? {}
-      : { scrollTrigger: { trigger: sectionRef.current, start: 'top 105%', once: true } }
+    const alreadyVisible = sectionRef.current.getBoundingClientRect().top < window.innerHeight * 0.98
+    if (alreadyVisible) return
 
-    gsap.fromTo('.proj-label, .proj-heading, .proj-sub',
-      { opacity: 0, y: 20 },
-      { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out', stagger: 0.06, ...triggerConfig }
-    )
-    // Sphere fade-in immediately alongside heading
+    const triggerConfig = { scrollTrigger: { trigger: sectionRef.current, start: 'top 98%', once: true } }
+    gsap.from('.proj-label, .proj-heading, .proj-sub', {
+      opacity: 0, y: 18, duration: 0.4, ease: 'power3.out', stagger: 0.05, ...triggerConfig,
+    })
     if (sceneRef.current) {
-      gsap.fromTo(sceneRef.current,
-        { opacity: 0, scale: 0.92 },
-        { opacity: 1, scale: 1, duration: 0.5, ease: 'power3.out', ...triggerConfig }
-      )
+      gsap.from(sceneRef.current, {
+        opacity: 0, scale: 0.94, duration: 0.45, ease: 'power3.out', ...triggerConfig,
+      })
     }
   }, { scope: sectionRef })
 
@@ -412,13 +403,13 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
       <section id="work" ref={sectionRef} className="relative py-12 sm:py-24 px-4 sm:px-6 overflow-hidden select-none">
         {/* Heading */}
         <div className="text-center mb-4 sm:mb-8">
-          <span className="proj-label opacity-0 inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest text-neutral-500 mb-3">
+          <span className="proj-label inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest text-neutral-500 mb-3">
             <span className="w-6 h-px bg-neutral-600" />Portfolio<span className="w-6 h-px bg-neutral-600" />
           </span>
-          <h2 className="proj-heading opacity-0 text-3xl sm:text-5xl font-extrabold font-display tracking-tight text-white">
+          <h2 className="proj-heading text-3xl sm:text-5xl font-extrabold font-display tracking-tight text-white">
             All Projects
           </h2>
-          <p className="proj-sub opacity-0 text-neutral-500 text-xs sm:text-sm mt-2 font-mono">
+          <p className="proj-sub text-neutral-500 text-xs sm:text-sm mt-2 font-mono">
             Drag to spin · Klik untuk melihat detail
           </p>
         </div>
@@ -426,11 +417,11 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
         {/* ── 3D Sphere Scene ──────────────────────────────────────────────── */}
         <div
           ref={sceneRef}
-          className="relative mx-auto flex items-center justify-center w-full select-none"
+          className="relative mx-auto flex items-center justify-center w-full max-w-4xl touch-none select-none"
           style={{
-            height: 'clamp(360px, 80vw, 580px)',
+            height: 'clamp(340px, 76vw, 560px)',
             cursor: 'grab',
-            touchAction: 'pan-y',
+            touchAction: 'none',
           }}
           onMouseDown={onPointerDown}
           onTouchStart={onPointerDown}
