@@ -3,7 +3,7 @@ import {
   Plus, Edit, Trash2, Star, Save, RotateCcw, Download, Upload, 
   Lock, LogOut, ArrowLeft, CheckCircle2, ShieldCheck, LayoutGrid, 
   User, Link as LinkIcon, ExternalLink, Image as ImageIcon,
-  ChevronUp, ChevronDown, GripVertical, GraduationCap, Award, FileText
+  ChevronUp, ChevronDown, GripVertical, GraduationCap, Award, FileText, Globe
 } from 'lucide-react';
 import { 
   ProjectItem, ProfileData, EducationItem, CertificateItem,
@@ -32,7 +32,7 @@ export function AdminDashboard() {
     name: '', role1: '', role2: '', role3: '', heroBio: '',
     aboutHeadline1: '', aboutHeadline2: '', aboutBio: '',
     profileImage: '', cvUrl: '', githubUrl: '', linkedinUrl: '',
-    instagramUrl: '', email: ''
+    instagramUrl: '', email: '', seoTitle: '', seoDescription: '', seoKeywords: ''
   });
 
   // Modal / Form state
@@ -584,14 +584,16 @@ export function AdminDashboard() {
     saveProfile(profile);
 
     try {
-      await fetch('/api/profile', {
+      const res = await fetch('/api/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(profile)
       });
-    } catch (err) {}
-
-    showToast('Profil & Konten Website Berhasil Disimpan ke MySQL!');
+      if (!res.ok) throw new Error('Gagal menyimpan ke MySQL');
+      showToast('Profil & Pengaturan SEO Berhasil Disimpan ke MySQL!');
+    } catch (err) {
+      showToast('Tersimpan di browser, tetapi gagal sinkron ke MySQL.');
+    }
   };
 
   // Reset Data
@@ -619,22 +621,43 @@ export function AdminDashboard() {
 
 
   // Export JSON
-  const handleExportData = () => {
+  const handleExportData = async () => {
+    const fetchOrFallback = async <T,>(url: string, fallback: T, isValid: (d: unknown) => boolean): Promise<T> => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return fallback;
+        const data = await res.json();
+        return isValid(data) ? (data as T) : fallback;
+      } catch {
+        return fallback;
+      }
+    };
+
+    const [latestProjects, latestProfile, latestEducation, latestCertificates] = await Promise.all([
+      fetchOrFallback('/api/projects', projectsList, Array.isArray),
+      fetchOrFallback('/api/profile', profile, (d) => Boolean(d && typeof d === 'object' && 'role2' in d)),
+      fetchOrFallback('/api/education', educationList, Array.isArray),
+      fetchOrFallback('/api/certificates', certificatesList, Array.isArray),
+    ]);
+
     const backupObj = {
-      projects: projectsList,
-      profile: profile,
+      profile: latestProfile,
+      projects: latestProjects,
+      education: latestEducation,
+      certificates: latestCertificates,
       exportedAt: new Date().toISOString()
     };
-    const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
-      JSON.stringify(backupObj, null, 2)
-    )}`;
+
+    const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
     const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute('href', jsonString);
+    downloadAnchor.setAttribute('href', url);
     downloadAnchor.setAttribute('download', `portfolio_backup_${Date.now()}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
-    showToast('Backup JSON berhasil diunduh!');
+    URL.revokeObjectURL(url);
+    showToast('Backup JSON lengkap (profil, proyek, pendidikan & sertifikat) berhasil diunduh!');
   };
 
   // Import JSON
@@ -650,7 +673,15 @@ export function AdminDashboard() {
             saveProfile(parsed.profile);
             setProjectsList(parsed.projects);
             setProfile(parsed.profile);
-            showToast('Data berhasil di-import dari berkas JSON!');
+            if (Array.isArray(parsed.education)) {
+              saveEducation(parsed.education);
+              setEducationList(parsed.education);
+            }
+            if (Array.isArray(parsed.certificates)) {
+              saveCertificates(parsed.certificates);
+              setCertificatesList(parsed.certificates);
+            }
+            showToast('Seluruh data berhasil di-import dari berkas JSON!');
           } else {
             alert('Format berkas JSON tidak valid.');
           }
@@ -1155,6 +1186,17 @@ export function AdminDashboard() {
             {/* Hero Section Card */}
             <div className="bg-neutral-900/60 border border-white/10 rounded-2xl p-6 space-y-6">
               <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-400 border-b border-white/5 pb-2">Bagian Hero (Halaman Depan)</h3>
+
+              <div>
+                <label className="block text-xs text-neutral-400 mb-2 font-medium">Nama Lengkap (Dipakai di SEO Title, Schema Person, Footer & llms.txt)</label>
+                <input
+                  type="text"
+                  value={profile.name}
+                  onChange={e => setProfile({...profile, name: e.target.value})}
+                  placeholder="Adi Alam Sami Aji"
+                  className="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-white"
+                />
+              </div>
               
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
@@ -1265,6 +1307,72 @@ export function AdminDashboard() {
                 </div>
               </div>
             </div>
+
+            {/* SEO & AI Indexing Settings Card */}
+            <div className="bg-neutral-900/60 border border-emerald-500/25 rounded-2xl p-6 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+                <div className="flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-emerald-400" />
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-emerald-300">Pengaturan SEO (Google, Bing & AI Crawler)</h3>
+                </div>
+                <span className="text-[11px] text-neutral-400">Kosongkan judul/deskripsi jika ingin pakai nilai otomatis dari profil</span>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs text-neutral-400 font-medium">SEO Title (&lt;title&gt; &amp; Open Graph)</label>
+                  <span className="text-[11px] font-mono text-neutral-500">
+                    {(profile.seoTitle?.trim() || `${profile.name || 'Adi Alam Sami Aji'} (kidiepie) | Full-Stack Developer & Software Engineer`).length} karakter (ideal 50–65)
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  value={profile.seoTitle || ''}
+                  onChange={e => setProfile({...profile, seoTitle: e.target.value})}
+                  placeholder={`${profile.name || 'Adi Alam Sami Aji'} (kidiepie) | Full-Stack Developer & Software Engineer`}
+                  className="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs text-neutral-400 font-medium">SEO Meta Description (Tampil di Google &amp; AI Summary)</label>
+                  <span className="text-[11px] font-mono text-neutral-500">
+                    {(profile.seoDescription?.trim() || profile.heroBio || '').length} karakter (ideal 120–160)
+                  </span>
+                </div>
+                <textarea
+                  rows={3}
+                  value={profile.seoDescription || ''}
+                  onChange={e => setProfile({...profile, seoDescription: e.target.value})}
+                  placeholder={profile.heroBio || 'I am an Information Technology graduate from Politeknik Negeri Madiun...'}
+                  className="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-400 leading-relaxed"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-neutral-400 mb-2 font-medium">SEO Keywords Tambahan (pisahkan dengan koma, otomatis digabung dengan tag project &amp; sertifikat)</label>
+                <textarea
+                  rows={2}
+                  value={profile.seoKeywords || ''}
+                  onChange={e => setProfile({...profile, seoKeywords: e.target.value})}
+                  placeholder="Adi Alam Sami Aji, kidiepie, kidiepie.tech, Full-Stack Developer Indonesia, Software Engineer"
+                  className="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400 leading-relaxed"
+                />
+              </div>
+
+              {/* Google Search Preview */}
+              <div className="bg-black/70 border border-white/10 rounded-xl p-4 space-y-1">
+                <p className="text-[10px] uppercase tracking-wider text-neutral-500 font-semibold mb-2">Preview Tampilan di Google Search</p>
+                <div className="text-xs text-neutral-400">https://kidiepie.tech/</div>
+                <div className="text-base text-blue-400 font-medium leading-snug line-clamp-1">
+                  {profile.seoTitle?.trim() || `${profile.name || 'Adi Alam Sami Aji'} (kidiepie) | Full-Stack Developer & Software Engineer`}
+                </div>
+                <div className="text-xs text-neutral-300 leading-relaxed line-clamp-2">
+                  {profile.seoDescription?.trim() || profile.heroBio || 'Portfolio Adi Alam Sami Aji — Full-Stack Developer & Software Engineer.'}
+                </div>
+              </div>
+            </div>
           </form>
         )}
 
@@ -1365,7 +1473,7 @@ export function AdminDashboard() {
                     <Download className="w-6 h-6" />
                   </div>
                   <h3 className="font-bold text-base mb-2">Export Backup JSON</h3>
-                  <p className="text-xs text-neutral-400 leading-relaxed mb-6">Unduh semua data proyek dan profil yang telah Anda ubah menjadi file cadangan `.json`.</p>
+                  <p className="text-xs text-neutral-400 leading-relaxed mb-6">Unduh seluruh data web portofolio (profil, SEO, proyek, pendidikan, dan sertifikat) menjadi satu file cadangan `.json`.</p>
                 </div>
                 <button
                   onClick={handleExportData}

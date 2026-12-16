@@ -10,7 +10,7 @@ export const GET: APIRoute = async ({ site }) => {
     '',
     `> ${profile.role2 || 'FULL-STACK'} ${profile.role3 || 'DEVELOPER & SOFTWARE ENGINEER'}`,
     '',
-    profile.heroBio,
+    profile.seoDescription?.trim() || profile.heroBio,
     '',
     '## Canonical URLs',
     `- Portfolio: ${baseUrl}/`,

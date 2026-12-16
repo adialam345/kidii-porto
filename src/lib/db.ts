@@ -58,13 +58,25 @@ export async function initDatabase() {
         linkedin_url VARCHAR(512),
         instagram_url VARCHAR(512),
         whatsapp_url VARCHAR(512),
-        email VARCHAR(255)
+        email VARCHAR(255),
+        seo_title VARCHAR(255),
+        seo_description TEXT,
+        seo_keywords TEXT
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 
-    // Auto-migrate whatsapp_url column if missing
+    // Auto-migrate profile columns if missing
     try {
       await connection.query(`ALTER TABLE profile ADD COLUMN whatsapp_url VARCHAR(512) DEFAULT 'https://wa.me/6287823872633';`);
+    } catch (e) {}
+    try {
+      await connection.query(`ALTER TABLE profile ADD COLUMN seo_title VARCHAR(255) DEFAULT '';`);
+    } catch (e) {}
+    try {
+      await connection.query(`ALTER TABLE profile ADD COLUMN seo_description TEXT;`);
+    } catch (e) {}
+    try {
+      await connection.query(`ALTER TABLE profile ADD COLUMN seo_keywords TEXT;`);
     } catch (e) {}
 
     // Check if initial profile exists
@@ -81,7 +93,7 @@ export async function initDatabase() {
           'Teknik Informatika Graduate',
           'FULL-STACK DEVELOPER',
           '& SOFTWARE ENGINEER',
-          'Saya adalah lulusan Teknik Informatika Politeknik Negeri Madiun yang berfokus menjadi Full-Stack Developer dan Software Engineer, dengan keahlian dalam pengembangan web/mobile, jaringan MikroTik, serta cybersecurity.',
+          'I am an Information Technology graduate from Politeknik Negeri Madiun, specializing in Full-Stack Web & Mobile Development, Software Engineering, Computer Networking, and Cybersecurity.',
           'where',
           'EXPERIENCE BUILDS CHARACTER',
           'Saya adalah lulusan D3 Teknik Informatika Politeknik Negeri Madiun (2023–2026) dengan fondasi yang kuat dalam pengembangan aplikasi web & mobile (frontend dan backend), jaringan komputer, serta keamanan siber. Berpengalaman kerja sebagai IT & Network Engineer Intern di Amins Project Teknologi Indonesia dan Technical Support Intern di Notepro Teknikatama, mencakup konfigurasi router MikroTik, penataan infrastruktur jaringan, pengawasan sistem CCTV, serta pengembangan aplikasi web modern menggunakan Laravel, Node.js, Next.js, Python, Tailwind CSS, Firebase, dan Kotlin. Didukung oleh sertifikasi BNSP sebagai Junior Web Developer dan Junior Cyber Security, saya berkomitmen untuk menciptakan solusi perangkat lunak yang aman, responsif, dan inovatif.',
@@ -246,6 +258,14 @@ export async function initDatabase() {
       await connection.query(`UPDATE projects SET image = REPLACE(image, '.jpg', '.webp') WHERE image LIKE '%.jpg'`);
       await connection.query(`UPDATE profile SET profile_image = REPLACE(profile_image, '.jpg', '.webp') WHERE profile_image LIKE '%.jpg'`);
       await connection.query(`UPDATE profile SET hero_bio = REPLACE(hero_bio, 'Saya adalah mahasiswa', 'Saya adalah lulusan') WHERE hero_bio LIKE '%Saya adalah mahasiswa%'`);
+      await connection.query(
+        `UPDATE profile SET hero_bio = ? WHERE hero_bio LIKE '%I am a student%' OR hero_bio LIKE '%learning to become%'`,
+        ['I am an Information Technology graduate from Politeknik Negeri Madiun, specializing in Full-Stack Web & Mobile Development, Software Engineering, Computer Networking, and Cybersecurity.']
+      );
+      await connection.query(
+        `UPDATE profile SET seo_keywords = ? WHERE (seo_keywords IS NULL OR seo_keywords = '') AND id = 1`,
+        ['Adi Alam Sami Aji, kidiepie, kidiepie.tech, Full-Stack Developer Indonesia, Software Engineer, Politeknik Negeri Madiun, Teknik Informatika']
+      );
       await connection.query(`UPDATE profile SET about_bio = REPLACE(about_bio, 'Saya adalah mahasiswa D3 Teknik Informatika di Politeknik Negeri Madiun', 'Saya adalah lulusan D3 Teknik Informatika Politeknik Negeri Madiun') WHERE about_bio LIKE '%Saya adalah mahasiswa D3 Teknik Informatika di Politeknik Negeri Madiun%'`);
       await connection.query(`UPDATE profile SET about_bio = REPLACE(about_bio, 'Saya adalah mahasiswa', 'Saya adalah lulusan') WHERE about_bio LIKE '%Saya adalah mahasiswa%'`);
       await connection.query(`UPDATE profile SET role1 = 'Teknik Informatika Graduate' WHERE role1 = 'Teknik Informatika Student'`);

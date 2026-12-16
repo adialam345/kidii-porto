@@ -27,6 +27,38 @@ export interface ProfileData {
   instagramUrl: string;
   whatsappUrl?: string;
   email: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
+}
+
+const SKILL_TYPO_MAP: Array<[RegExp, string]> = [
+  [/\bybersecurity\b/gi, 'Cybersecurity'],
+  [/^LM Security$/i, 'LLM Security'],
+  [/^IOT$/i, 'IoT'],
+];
+
+/**
+ * Clean, fix known typos, strip trailing punctuation, and deduplicate SEO keywords/skills.
+ */
+export function normalizeSeoTerms(items: Array<string | undefined | null>): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const raw of items) {
+    if (!raw) continue;
+    let cleaned = raw.trim().replace(/\.+$/, '').replace(/\s+/g, ' ');
+    for (const [pattern, replacement] of SKILL_TYPO_MAP) {
+      cleaned = cleaned.replace(pattern, replacement);
+    }
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(cleaned);
+  }
+
+  return result;
 }
 
 export const initialProfileData: ProfileData = {
@@ -34,7 +66,7 @@ export const initialProfileData: ProfileData = {
   role1: "I'm a",
   role2: "FULL-STACK",
   role3: "DEVELOPER & SOFTWARE ENGINEER",
-  heroBio: "Saya adalah lulusan Teknik Informatika Politeknik Negeri Madiun yang berfokus menjadi Full-Stack Developer dan Software Engineer, dengan keahlian dalam pengembangan web/mobile, jaringan MikroTik, serta cybersecurity.",
+  heroBio: "I am an Information Technology graduate from Politeknik Negeri Madiun, specializing in Full-Stack Web & Mobile Development, Software Engineering, Computer Networking, and Cybersecurity.",
   aboutHeadline1: "where",
   aboutHeadline2: "EXPERIENCE BUILDS CHARACTER",
   aboutBio: "Saya adalah lulusan D3 Teknik Informatika Politeknik Negeri Madiun (2023–2026) dengan fondasi yang kuat dalam pengembangan aplikasi web & mobile (frontend dan backend), jaringan komputer, serta keamanan siber. Berpengalaman kerja sebagai IT & Network Engineer Intern di Amins Project Teknologi Indonesia dan Technical Support Intern di Notepro Teknikatama, mencakup konfigurasi router MikroTik, penataan infrastruktur jaringan, pengawasan sistem CCTV, serta pengembangan aplikasi web modern menggunakan Laravel, Node.js, Next.js, Python, Tailwind CSS, Firebase, dan Kotlin. Didukung oleh sertifikasi BNSP sebagai Junior Web Developer dan Junior Cyber Security, saya berkomitmen untuk menciptakan solusi perangkat lunak yang aman, responsif, dan inovatif.",
@@ -44,7 +76,10 @@ export const initialProfileData: ProfileData = {
   linkedinUrl: "https://www.linkedin.com/in/adi-alam-sami-aji-a62234334/",
   instagramUrl: "https://www.instagram.com/kidiepie_/",
   whatsappUrl: "https://wa.me/6287823872633",
-  email: "adialam347@gmail.com"
+  email: "adialam347@gmail.com",
+  seoTitle: "",
+  seoDescription: "",
+  seoKeywords: "Adi Alam Sami Aji, kidiepie, kidiepie.tech, Full-Stack Developer Indonesia, Software Engineer, Politeknik Negeri Madiun, Teknik Informatika"
 };
 
 export interface EducationItem {

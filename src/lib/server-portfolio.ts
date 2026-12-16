@@ -48,6 +48,9 @@ export async function getServerProfile(): Promise<ProfileData> {
     instagramUrl: r.instagram_url || initialProfileData.instagramUrl,
     whatsappUrl: r.whatsapp_url || initialProfileData.whatsappUrl,
     email: r.email || initialProfileData.email,
+    seoTitle: r.seo_title || '',
+    seoDescription: r.seo_description || '',
+    seoKeywords: r.seo_keywords ?? initialProfileData.seoKeywords,
   };
 }
 

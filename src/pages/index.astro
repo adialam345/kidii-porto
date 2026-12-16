@@ -9,6 +9,7 @@ import { Contact } from '../components/contact';
 import { Footer } from '../components/footer';
 import { SafariDemo } from '../components/recent-project';
 import { getPortfolioServerData } from '../lib/server-portfolio';
+import { normalizeSeoTerms } from '../lib/portfolio-store';
 
 const { profile, projects, education, certificates } = await getPortfolioServerData();
 const siteOrigin = (Astro.site?.toString() || 'https://kidiepie.tech').replace(/\/$/, '');
@@ -23,31 +24,40 @@ const preloadImages = Array.from(
 	])
 );
 
-const seoTitle = `${profile.name || 'Adi Alam Sami Aji'} (kidiepie) | Full-Stack Developer & Software Engineer`;
-const seoDescription = profile.heroBio || 'Portfolio Adi Alam Sami Aji — Full-Stack Developer & Software Engineer.';
+const seoTitle =
+	profile.seoTitle?.trim() ||
+	`${profile.name || 'Adi Alam Sami Aji'} (kidiepie) | Full-Stack Developer & Software Engineer`;
+const seoDescription =
+	profile.seoDescription?.trim() ||
+	profile.heroBio ||
+	'I am an Information Technology graduate from Politeknik Negeri Madiun, Full-Stack Developer & Software Engineer.';
 const ogImage = toAbsUrl(profile.profileImage || '/profile.webp');
 
-const allSkills = Array.from(
-	new Set([
-		'Full-Stack Web Development',
-		'Software Engineering',
-		'Laravel',
-		'React',
-		'Next.js',
-		'Node.js',
-		'Kotlin',
-		'Python',
-		'Tailwind CSS',
-		'MySQL',
-		'Firebase',
-		'MikroTik',
-		'Cybersecurity',
-		'Internet of Things',
-		...projects.flatMap((p) => p.tags || []),
-		...education.flatMap((e) => e.skills || []),
-		...certificates.flatMap((c) => c.skills || []),
-	])
-);
+const customSeoKeywords = (profile.seoKeywords || '')
+	.split(',')
+	.map((k) => k.trim())
+	.filter(Boolean);
+
+const allSkills = normalizeSeoTerms([
+	...customSeoKeywords,
+	'Full-Stack Web Development',
+	'Software Engineering',
+	'Laravel',
+	'React',
+	'Next.js',
+	'Node.js',
+	'Kotlin',
+	'Python',
+	'Tailwind CSS',
+	'MySQL',
+	'Firebase',
+	'MikroTik',
+	'Cybersecurity',
+	'Internet of Things',
+	...projects.flatMap((p) => p.tags || []),
+	...education.flatMap((e) => e.skills || []),
+	...certificates.flatMap((c) => c.skills || []),
+]);
 
 const jsonLd = {
 	'@context': 'https://schema.org',

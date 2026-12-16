@@ -25,7 +25,8 @@ export const PUT: APIRoute = async ({ request }) => {
     const {
       name, role1, role2, role3, heroBio,
       aboutHeadline1, aboutHeadline2, aboutBio,
-      profileImage, cvUrl, githubUrl, linkedinUrl, instagramUrl, whatsappUrl, email
+      profileImage, cvUrl, githubUrl, linkedinUrl, instagramUrl, whatsappUrl, email,
+      seoTitle, seoDescription, seoKeywords
     } = body;
 
     await pool.query(
@@ -33,13 +34,15 @@ export const PUT: APIRoute = async ({ request }) => {
         name = ?, role1 = ?, role2 = ?, role3 = ?, hero_bio = ?,
         about_headline1 = ?, about_headline2 = ?, about_bio = ?,
         profile_image = ?, cv_url = ?, github_url = ?, linkedin_url = ?,
-        instagram_url = ?, whatsapp_url = ?, email = ?
+        instagram_url = ?, whatsapp_url = ?, email = ?,
+        seo_title = ?, seo_description = ?, seo_keywords = ?
        WHERE id = 1`,
       [
         name || 'Adi Alam Sami Aji',
         role1, role2, role3, heroBio,
         aboutHeadline1, aboutHeadline2, aboutBio,
-        profileImage, cvUrl, githubUrl, linkedinUrl, instagramUrl, whatsappUrl || 'https://wa.me/6287823872633', email
+        profileImage, cvUrl, githubUrl, linkedinUrl, instagramUrl, whatsappUrl || 'https://wa.me/6287823872633', email,
+        seoTitle || '', seoDescription || '', seoKeywords || ''
       ]
     );
 
