@@ -108,9 +108,10 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     const dt = lastTickRef.current ? Math.min(32, Math.max(4, now - lastTickRef.current)) / 16.67 : 1
     lastTickRef.current = now
 
-    // Auto-rotate when idle
+    // Auto-rotate when idle (slightly brisker angular speed on smaller mobile radius)
     if (!s.dragging) {
-      s.targetRotY += 0.16 * dt
+      const autoSpeed = window.innerWidth < 768 ? 0.22 : 0.16
+      s.targetRotY += autoSpeed * dt
       const damp = Math.pow(0.92, dt)
       s.velX *= damp
       s.velY *= damp
@@ -158,7 +159,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
         el.style.zIndex = nextZ
       }
 
-      el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(${perspScale.toFixed(2)})`
+      el.style.transform = `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0) scale(${perspScale.toFixed(4)})`
     }
 
     rafRef.current = requestAnimationFrame(tick)
@@ -178,6 +179,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
         cancelAnimationFrame(rafRef.current)
         rafRef.current = undefined
       }
+      lastTickRef.current = 0
     }
 
     const observer = new IntersectionObserver(
@@ -185,6 +187,9 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
         inView = entry.isIntersecting
         if (inView) startLoop()
         else stopLoop()
+        if (window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches) {
+          window.dispatchEvent(new CustomEvent('portfolio:sphere-drag', { detail: inView }))
+        }
       },
       { rootMargin: '120px' }
     )
