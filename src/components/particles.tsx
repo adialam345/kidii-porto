@@ -41,11 +41,12 @@ export function ParticleBackground() {
 
     let animationId: number
     let isVisible = true
+    let isSphereDragging = false
     let lastTime = 0
     const minInterval = isMobile ? 42 : 0
 
     function animate(now = 0) {
-      if (!ctx || !canvas || !isVisible) return
+      if (!ctx || !canvas || !isVisible || isSphereDragging) return
       animationId = requestAnimationFrame(animate)
       if (minInterval && now - lastTime < minInterval) return
       lastTime = now
@@ -88,13 +89,25 @@ export function ParticleBackground() {
       }
     }
 
+    const handleSphereDrag = (e: Event) => {
+      const dragging = Boolean((e as CustomEvent<boolean>).detail)
+      isSphereDragging = dragging
+      if (dragging) {
+        cancelAnimationFrame(animationId)
+      } else if (isVisible && !document.hidden) {
+        animate()
+      }
+    }
+
     window.addEventListener('resize', handleResize)
     document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('portfolio:sphere-drag', handleSphereDrag)
 
     return () => {
       cancelAnimationFrame(animationId)
       window.removeEventListener('resize', handleResize)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('portfolio:sphere-drag', handleSphereDrag)
     }
   }, [])
 

@@ -122,7 +122,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     s.targetRotX = Math.max(-60, Math.min(60, s.targetRotX))
 
     // Track finger/mouse smoothly without twitchiness; coast smoothly after release
-    const baseLerp = s.dragging ? 0.22 : 0.10
+    const baseLerp = s.dragging ? 0.32 : 0.10
     const lerpFactor = Math.min(1, baseLerp * dt)
     s.rotX += (s.targetRotX - s.rotX) * lerpFactor
     s.rotY += (s.targetRotY - s.rotY) * lerpFactor
@@ -150,14 +150,15 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
       const sx = x1 * perspScale
       const sy = y2 * perspScale
 
+      // Coarse 4-bucket zIndex prevents frequent main-thread layer re-sorting during swipe
       const norm = (z2 / 280 + 1) / 2
-      const nextZ = String(Math.round(norm * 20))
+      const nextZ = String(1 + Math.round(norm * 3))
       if (el.dataset.z !== nextZ) {
         el.dataset.z = nextZ
         el.style.zIndex = nextZ
       }
 
-      el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(${perspScale.toFixed(3)})`
+      el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(${perspScale.toFixed(2)})`
     }
 
     rafRef.current = requestAnimationFrame(tick)
@@ -204,58 +205,64 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     }
   }, [tick])
 
-  // ── Drag handlers ─────────────────────────────────────────────────────────
-  const onPointerDown = useCallback((e: React.MouseEvent | React.TouchEvent) => {
+  // ── Pointer drag handlers (single unified PointerEvents path, zero mouse/touch double-fire) ──
+  const activePointerId = useRef<number | null>(null)
+
+  const onPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('a, button')) return
-    const cl = 'touches' in e ? e.touches[0] : e
-    const s  = sphere.current
-    s.dragging = true; s.moved = false
-    s.startX = cl.clientX; s.startY = cl.clientY
-    s.lastX  = cl.clientX; s.lastY  = cl.clientY
-    s.velX = 0; s.velY = 0
+    const s = sphere.current
+    activePointerId.current = e.pointerId
+    s.dragging = true
+    s.moved = false
+    s.startX = e.clientX
+    s.startY = e.clientY
+    s.lastX = e.clientX
+    s.lastY = e.clientY
+    s.velX = 0
+    s.velY = 0
   }, [])
 
-  useEffect(() => {
-    const moveHandler = (e: MouseEvent | TouchEvent) => {
-      const s = sphere.current
-      if (!s.dragging) return
-      const isTouch = 'touches' in e
-      const cl = isTouch ? (e as TouchEvent).touches[0] : e as MouseEvent
-      if (!cl) return
-      const dx = Math.max(-40, Math.min(40, cl.clientX - s.lastX))
-      const dy = Math.max(-40, Math.min(40, cl.clientY - s.lastY))
-      const totalDx = cl.clientX - s.startX
-      const totalDy = cl.clientY - s.startY
-      const dist = Math.hypot(totalDx, totalDy)
-      if (!s.moved && dist > DRAG_THRESHOLD) {
-        s.moved = true
-        if (sceneRef.current) sceneRef.current.style.cursor = 'grabbing'
+  const onPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const s = sphere.current
+    if (!s.dragging || activePointerId.current !== e.pointerId) return
+
+    const dx = Math.max(-40, Math.min(40, e.clientX - s.lastX))
+    const dy = Math.max(-40, Math.min(40, e.clientY - s.lastY))
+    const dist = Math.hypot(e.clientX - s.startX, e.clientY - s.startY)
+
+    if (!s.moved && dist > DRAG_THRESHOLD) {
+      s.moved = true
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId)
+      } catch {}
+      if (sceneRef.current) sceneRef.current.style.cursor = 'grabbing'
+      window.dispatchEvent(new CustomEvent('portfolio:sphere-drag', { detail: true }))
+    }
+    if (!s.moved) return
+
+    const isTouch = e.pointerType === 'touch'
+    const sens = isTouch || window.innerWidth < 768 ? 0.28 : 0.30
+    s.velY = dx * sens * 0.45 + s.velY * 0.55
+    s.velX = -dy * 0.20 * 0.45 + s.velX * 0.55
+    s.targetRotY += dx * sens
+    s.targetRotX -= dy * 0.20
+    s.lastX = e.clientX
+    s.lastY = e.clientY
+  }, [])
+
+  const onPointerUpOrCancel = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (activePointerId.current !== e.pointerId) return
+    const wasMoved = sphere.current.moved
+    activePointerId.current = null
+    sphere.current.dragging = false
+    if (sceneRef.current) sceneRef.current.style.cursor = 'grab'
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId)
       }
-      if (!s.moved) return
-      // Controlled drag sensitivity on both mobile and desktop
-      const sens = isTouch || window.innerWidth < 768 ? 0.26 : 0.30
-      s.velY = dx * sens * 0.45 + s.velY * 0.55
-      s.velX = -dy * 0.20 * 0.45 + s.velX * 0.55
-      s.targetRotY += dx * sens
-      s.targetRotX -= dy * 0.20
-      s.lastX = cl.clientX; s.lastY = cl.clientY
-    }
-    const upHandler = () => {
-      const s = sphere.current
-      s.dragging = false
-      if (sceneRef.current) sceneRef.current.style.cursor = 'grab'
-    }
-    document.addEventListener('mousemove', moveHandler, { passive: true })
-    document.addEventListener('mouseup', upHandler)
-    document.addEventListener('touchmove', moveHandler, { passive: true })
-    document.addEventListener('touchend', upHandler, { passive: true })
-    document.addEventListener('touchcancel', upHandler, { passive: true })
-    return () => {
-      document.removeEventListener('mousemove', moveHandler)
-      document.removeEventListener('mouseup', upHandler)
-      document.removeEventListener('touchmove', moveHandler)
-      document.removeEventListener('touchend', upHandler)
-      document.removeEventListener('touchcancel', upHandler)
+    } catch {}
+    if (wasMoved) {
+      window.dispatchEvent(new CustomEvent('portfolio:sphere-drag', { detail: false }))
     }
   }, [])
 
@@ -423,8 +430,10 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
             cursor: 'grab',
             touchAction: 'none',
           }}
-          onMouseDown={onPointerDown}
-          onTouchStart={onPointerDown}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUpOrCancel}
+          onPointerCancel={onPointerUpOrCancel}
           aria-label="3D project sphere — drag to rotate, click to open"
         >
           {/* Ambient glow (pure radial gradient, zero GPU blur shader) */}
@@ -466,7 +475,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
                   key={project.id}
                   ref={el => { itemRefs.current[i] = el }}
                   className="absolute group cursor-pointer w-[100px] md:w-[210px] -ml-[50px] md:-ml-[105px] -mt-[28.1px] md:-mt-[59px]"
-                  style={{ willChange: 'transform' }}
+                  style={{ willChange: 'transform', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleOpen(project, i)
@@ -485,7 +494,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
                   onKeyDown={e => { if (e.key === 'Enter') handleOpen(project, i) }}
                 >
                   {/* Card */}
-                  <div className="overflow-hidden rounded-xl border border-white/15 md:border-white/10 md:shadow-[0_8px_40px_rgba(0,0,0,0.6)] group-hover:border-white/30 transition-colors duration-300">
+                  <div className="overflow-hidden rounded-xl border border-white/15 md:border-white/10 md:shadow-[0_8px_40px_rgba(0,0,0,0.6)] md:group-hover:border-white/30 md:transition-colors md:duration-300">
                     <img
                       src={project.image || '/ponpes.webp'}
                       alt={project.title}
@@ -496,22 +505,22 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
                     />
                   </div>
 
-                  {/* Hover label */}
+                  {/* Hover label (desktop pointer only) */}
                   <div
-                    className="absolute -bottom-12 md:-bottom-9 -left-6 -right-6 md:left-0 md:right-0 text-center pointer-events-none transition-all duration-300"
+                    className="hidden md:block absolute -bottom-9 left-0 right-0 text-center pointer-events-none transition-all duration-300"
                     style={{
                       opacity: hoveredIdx === i ? 1 : 0,
                       transform: hoveredIdx === i ? 'translateY(0)' : 'translateY(4px)',
                     }}
                   >
-                    <p className="text-[8px] md:text-[9px] font-mono uppercase tracking-widest text-neutral-500">{project.tags?.[0]}</p>
-                    <h3 className="text-[10px] md:text-xs font-bold text-white leading-tight mt-0.5 line-clamp-2 break-words px-1">{project.title}</h3>
+                    <p className="text-[9px] font-mono uppercase tracking-widest text-neutral-500">{project.tags?.[0]}</p>
+                    <h3 className="text-xs font-bold text-white leading-tight mt-0.5 line-clamp-2 break-words px-1">{project.title}</h3>
                   </div>
 
-                  {/* Expand icon */}
+                  {/* Expand icon (desktop pointer only) */}
                   <div
                     aria-hidden
-                    className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-lg pointer-events-none transition-all duration-300 scale-0 group-hover:scale-100"
+                    className="hidden md:flex absolute -top-2 -right-2 w-7 h-7 rounded-full bg-white items-center justify-center shadow-lg pointer-events-none transition-all duration-300 scale-0 group-hover:scale-100"
                   >
                     <ArrowUpRight className="w-3.5 h-3.5 text-black" />
                   </div>
