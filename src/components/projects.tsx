@@ -72,7 +72,6 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
 
   const [detail, setDetail]         = useState<DetailState | null>(null)
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
-  const [isDragging, setIsDragging] = useState(false)
   const [spherePoints, setSpherePoints] = useState(() => fibonacciSphere(projects.length, 260))
 
   // Run layout effect before paint to immediately calculate mobile sphere points
@@ -112,7 +111,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     // Auto-rotate when idle
     if (!s.dragging) {
       s.targetRotY += 0.16 * dt
-      const damp = Math.pow(0.90, dt)
+      const damp = Math.pow(0.94, dt)
       s.velX *= damp
       s.velY *= damp
       s.targetRotX += s.velX * dt
@@ -122,8 +121,9 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     // Clamp vertical rotation so sphere doesn't flip upside-down
     s.targetRotX = Math.max(-60, Math.min(60, s.targetRotX))
 
-    // Lerp toward target
-    const lerpFactor = Math.min(1, 0.07 * dt)
+    // Track finger/mouse tightly during drag; coast smoothly after release
+    const baseLerp = s.dragging ? 0.38 : 0.12
+    const lerpFactor = Math.min(1, baseLerp * dt)
     s.rotX += (s.targetRotX - s.rotX) * lerpFactor
     s.rotY += (s.targetRotY - s.rotY) * lerpFactor
 
@@ -213,7 +213,6 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     s.startX = cl.clientX; s.startY = cl.clientY
     s.lastX  = cl.clientX; s.lastY  = cl.clientY
     s.velX = 0; s.velY = 0
-    setIsDragging(false)
   }, [])
 
   useEffect(() => {
@@ -232,35 +231,36 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
         // On touch devices, let vertical swipes scroll the page smoothly instead of hijacking scroll
         if (isTouch && Math.abs(totalDy) > Math.abs(totalDx) * 1.3) {
           s.dragging = false
-          setIsDragging(false)
           return
         }
         s.moved = true
-        setIsDragging(true)
-        setHoveredIdx(null)
+        if (sceneRef.current) sceneRef.current.style.cursor = 'grabbing'
       }
       if (!s.moved) return
-      // Horizontal drag → rotateY, vertical drag → rotateX
-      s.velY = dx * 0.35 * 0.5 + s.velY * 0.5
+      // Slightly higher sensitivity on narrow mobile screens for natural swipe feel
+      const sens = isTouch || window.innerWidth < 768 ? 0.55 : 0.35
+      s.velY = dx * sens * 0.5 + s.velY * 0.5
       s.velX = -dy * 0.25 * 0.5 + s.velX * 0.5
-      s.targetRotY += dx * 0.35
+      s.targetRotY += dx * sens
       s.targetRotX -= dy * 0.25
       s.lastX = cl.clientX; s.lastY = cl.clientY
     }
     const upHandler = () => {
       const s = sphere.current
       s.dragging = false
-      setIsDragging(false)
+      if (sceneRef.current) sceneRef.current.style.cursor = 'grab'
     }
     document.addEventListener('mousemove', moveHandler, { passive: true })
     document.addEventListener('mouseup', upHandler)
     document.addEventListener('touchmove', moveHandler, { passive: true })
     document.addEventListener('touchend', upHandler, { passive: true })
+    document.addEventListener('touchcancel', upHandler, { passive: true })
     return () => {
       document.removeEventListener('mousemove', moveHandler)
       document.removeEventListener('mouseup', upHandler)
       document.removeEventListener('touchmove', moveHandler)
       document.removeEventListener('touchend', upHandler)
+      document.removeEventListener('touchcancel', upHandler)
     }
   }, [])
 
@@ -407,8 +407,6 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
     return () => window.removeEventListener('keydown', fn)
   }, [detail, handleClose])
 
-  const cursor = isDragging ? 'grabbing' : 'grab'
-
   return (
     <>
       <section id="work" ref={sectionRef} className="relative py-12 sm:py-24 px-4 sm:px-6 overflow-hidden select-none">
@@ -431,9 +429,7 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
           className="relative mx-auto flex items-center justify-center w-full select-none"
           style={{
             height: 'clamp(360px, 80vw, 580px)',
-            perspective: '1000px', WebkitPerspective: '1000px',
-            perspectiveOrigin: '50% 50%', WebkitPerspectiveOrigin: '50% 50%',
-            cursor,
+            cursor: 'grab',
             touchAction: 'pan-y',
           }}
           onMouseDown={onPointerDown}
@@ -474,29 +470,23 @@ export function Projects({ initialProjects }: { initialProjects?: StoredProjectI
             }}
           >
             {projects.map((project, i) => {
-              const pt = spherePoints[i] ?? { x: 0, y: 0, z: 0 }
               return (
                 <div
                   key={project.id}
                   ref={el => { itemRefs.current[i] = el }}
                   className="absolute group cursor-pointer w-[100px] md:w-[210px] -ml-[50px] md:-ml-[105px] -mt-[28.1px] md:-mt-[59px]"
-                  style={{
-                    transform: `translate3d(${pt.x}px, ${pt.y}px, 0)`,
-                    cursor,
-                  }}
+                  style={{ willChange: 'transform' }}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleOpen(project, i)
                   }}
                   onMouseEnter={() => {
-                    if (!sphere.current.moved) {
+                    if (!sphere.current.moved && window.matchMedia('(pointer: fine)').matches) {
                       setHoveredIdx(i)
-                      gsap.to(itemRefs.current[i], { scale: 1.1, duration: 0.3, ease: 'power2.out', overwrite: 'auto' })
                     }
                   }}
                   onMouseLeave={() => {
                     setHoveredIdx(null)
-                    gsap.to(itemRefs.current[i], { scale: 1, duration: 0.4, ease: 'power3.out', overwrite: 'auto' })
                   }}
                   role="button"
                   tabIndex={0}
