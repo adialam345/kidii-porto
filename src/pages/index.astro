@@ -12,15 +12,16 @@ import { getPortfolioServerData } from '../lib/server-portfolio';
 import { normalizeSeoTerms } from '../lib/portfolio-store';
 
 const { profile, projects, education, certificates } = await getPortfolioServerData();
+const visibleProjects = projects.filter((p) => p.isActive !== false);
 const siteOrigin = (Astro.site?.toString() || 'https://kidiepie.tech').replace(/\/$/, '');
 const toAbsUrl = (u?: string) => (!u ? '' : u.startsWith('http') ? u : `${siteOrigin}${u.startsWith('/') ? u : `/${u}`}`);
 
-const featuredProject = projects.find((p) => p.isFeatured) || projects[0];
+const featuredProject = visibleProjects.find((p) => p.isFeatured) || visibleProjects[0];
 const preloadImages = Array.from(
 	new Set([
 		profile.profileImage || '/profile.webp',
 		featuredProject?.image || '/ponpes.webp',
-		...projects.slice(0, 6).map((p) => p.image).filter(Boolean),
+		...visibleProjects.slice(0, 6).map((p) => p.image).filter(Boolean),
 	])
 );
 
@@ -54,7 +55,7 @@ const allSkills = normalizeSeoTerms([
 	'MikroTik',
 	'Cybersecurity',
 	'Internet of Things',
-	...projects.flatMap((p) => p.tags || []),
+	...visibleProjects.flatMap((p) => p.tags || []),
 	...education.flatMap((e) => e.skills || []),
 	...certificates.flatMap((c) => c.skills || []),
 ]);
@@ -115,7 +116,7 @@ const jsonLd = {
 			'@type': 'ItemList',
 			'@id': `${siteOrigin}/#projects`,
 			name: 'Portfolio Projects by Adi Alam Sami Aji',
-			itemListElement: projects.map((proj, index) => ({
+			itemListElement: visibleProjects.map((proj, index) => ({
 				'@type': 'ListItem',
 				position: index + 1,
 				item: {
@@ -147,8 +148,8 @@ const jsonLd = {
 		<Hero initialProfile={profile} client:load />
 		<About initialProfile={profile} client:load />
 		<EducationCertificates initialEducation={education} initialCertificates={certificates} client:idle />
-		<SafariDemo initialProjects={projects} client:idle />
-		<Projects initialProjects={projects} client:idle />
+		<SafariDemo initialProjects={visibleProjects} client:idle />
+		<Projects initialProjects={visibleProjects} client:idle />
 		<Contact initialProfile={profile} client:idle />
 		<Footer client:idle />
 	</main>

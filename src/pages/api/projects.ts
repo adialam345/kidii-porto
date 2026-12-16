@@ -26,18 +26,19 @@ export const POST: APIRoute = async ({ request }) => {
   try {
     await initDatabase();
     const body = await request.json();
-    const { title, description, tags, image, link, isFeatured, displayOrder } = body;
+    const { title, description, tags, image, link, isFeatured, isActive, displayOrder } = body;
 
     const tagsJson = JSON.stringify(tags || []);
     const isFeaturedVal = isFeatured ? 1 : 0;
+    const isActiveVal = isActive === false ? 0 : 1;
 
     if (isFeatured) {
       await pool.query('UPDATE projects SET is_featured = 0');
     }
 
     const [result]: any = await pool.query(
-      'INSERT INTO projects (title, description, tags, image, link, is_featured, display_order) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [title, description, tagsJson, image || '/ponpes.webp', link || '', isFeaturedVal, displayOrder ?? 0]
+      'INSERT INTO projects (title, description, tags, image, link, is_featured, is_active, display_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [title, description, tagsJson, image || '/ponpes.webp', link || '', isFeaturedVal, isActiveVal, displayOrder ?? 0]
     );
     invalidatePortfolioCache();
 
@@ -69,11 +70,21 @@ export const PUT: APIRoute = async ({ request }) => {
       });
     }
 
-    const { id, title, description, tags, image, link, isFeatured, toggleFeaturedOnly, displayOrder } = body;
+    const { id, title, description, tags, image, link, isFeatured, isActive, toggleFeaturedOnly, toggleActiveOnly, displayOrder } = body;
 
     if (toggleFeaturedOnly) {
       await pool.query('UPDATE projects SET is_featured = 0');
       await pool.query('UPDATE projects SET is_featured = 1 WHERE id = ?', [id]);
+      invalidatePortfolioCache();
+      return new Response(JSON.stringify({ success: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    if (toggleActiveOnly) {
+      const isActiveVal = isActive === false ? 0 : 1;
+      await pool.query('UPDATE projects SET is_active = ? WHERE id = ?', [isActiveVal, id]);
       invalidatePortfolioCache();
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
@@ -87,10 +98,11 @@ export const PUT: APIRoute = async ({ request }) => {
 
     const tagsJson = JSON.stringify(tags || []);
     const isFeaturedVal = isFeatured ? 1 : 0;
+    const isActiveVal = isActive === false ? 0 : 1;
 
     await pool.query(
-      'UPDATE projects SET title = ?, description = ?, tags = ?, image = ?, link = ?, is_featured = ? WHERE id = ?',
-      [title, description, tagsJson, image, link, isFeaturedVal, id]
+      'UPDATE projects SET title = ?, description = ?, tags = ?, image = ?, link = ?, is_featured = ?, is_active = ? WHERE id = ?',
+      [title, description, tagsJson, image, link, isFeaturedVal, isActiveVal, id]
     );
     invalidatePortfolioCache();
 

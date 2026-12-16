@@ -3,7 +3,7 @@ import {
   Plus, Edit, Trash2, Star, Save, RotateCcw, Download, Upload, 
   Lock, LogOut, ArrowLeft, CheckCircle2, ShieldCheck, LayoutGrid, 
   User, Link as LinkIcon, ExternalLink, Image as ImageIcon,
-  ChevronUp, ChevronDown, GripVertical, GraduationCap, Award, FileText, Globe
+  ChevronUp, ChevronDown, GripVertical, GraduationCap, Award, FileText, Globe, Eye, EyeOff
 } from 'lucide-react';
 import { 
   ProjectItem, ProfileData, EducationItem, CertificateItem,
@@ -48,7 +48,8 @@ export function AdminDashboard() {
     tags: [],
     image: '',
     link: '',
-    isFeatured: false
+    isFeatured: false,
+    isActive: true
   });
   const [tagsInput, setTagsInput] = useState('');
 
@@ -221,7 +222,8 @@ export function AdminDashboard() {
       tags: ['React', 'Tailwind CSS'],
       image: '/ponpes.png',
       link: '',
-      isFeatured: false
+      isFeatured: false,
+      isActive: true
     });
     setTagsInput('React, Tailwind CSS');
     setIsModalOpen(true);
@@ -235,7 +237,8 @@ export function AdminDashboard() {
       tags: proj.tags || [],
       image: proj.image,
       link: proj.link,
-      isFeatured: !!proj.isFeatured
+      isFeatured: !!proj.isFeatured,
+      isActive: proj.isActive !== false
     });
     setTagsInput((proj.tags || []).join(', '));
     setIsModalOpen(true);
@@ -352,6 +355,27 @@ export function AdminDashboard() {
     } catch (err) {}
 
     showToast('Featured project diperbarui!');
+  };
+
+  const handleToggleActive = async (id: number) => {
+    const target = projectsList.find(p => p.id === id);
+    if (!target) return;
+    const nextActive = target.isActive === false;
+    const updated = projectsList.map(p => (p.id === id ? { ...p, isActive: nextActive } : p));
+    setProjectsList(updated);
+    saveProjects(updated);
+
+    try {
+      const res = await fetch('/api/projects', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, isActive: nextActive, toggleActiveOnly: true })
+      });
+      if (!res.ok) throw new Error('Failed');
+      showToast(nextActive ? 'Proyek diaktifkan & tampil di web.' : 'Proyek dinonaktifkan & disembunyikan dari web.');
+    } catch (err) {
+      showToast('Status proyek berubah di browser, tetapi gagal sinkron ke MySQL.');
+    }
   };
 
   const handleMoveProject = async (index: number, direction: 'up' | 'down') => {
@@ -921,6 +945,8 @@ export function AdminDashboard() {
                       ? 'opacity-40 border-purple-500 scale-95 shadow-2xl ring-2 ring-purple-500/50' 
                       : dragOverIndex === index 
                       ? 'border-2 border-emerald-400 bg-emerald-500/20 scale-[1.02] shadow-2xl ring-2 ring-emerald-400/50' 
+                      : proj.isActive === false
+                      ? 'opacity-65 border-white/10 bg-neutral-950/70'
                       : proj.isFeatured 
                       ? 'border-amber-500/50 bg-amber-500/[0.03]' 
                       : 'border-white/10 hover:border-white/30'
@@ -929,12 +955,19 @@ export function AdminDashboard() {
                   <div>
                     {/* Image Preview */}
                     <div className="relative aspect-video w-full rounded-xl overflow-hidden mb-4 border border-white/10 bg-neutral-950">
-                      <img src={proj.image || '/ponpes.png'} alt={proj.title} className="w-full h-full object-cover pointer-events-none" />
-                      {proj.isFeatured && (
-                        <div className="absolute top-3 left-3 bg-amber-500 text-black font-bold text-[10px] uppercase px-3 py-1 rounded-full flex items-center gap-1 shadow-md">
-                          <Star className="w-3 h-3 fill-black" /> Featured
-                        </div>
-                      )}
+                      <img src={proj.image || '/ponpes.png'} alt={proj.title} className={`w-full h-full object-cover pointer-events-none ${proj.isActive === false ? 'grayscale' : ''}`} />
+                      <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                        {proj.isFeatured && (
+                          <div className="bg-amber-500 text-black font-bold text-[10px] uppercase px-3 py-1 rounded-full flex items-center gap-1 shadow-md">
+                            <Star className="w-3 h-3 fill-black" /> Featured
+                          </div>
+                        )}
+                        {proj.isActive === false && (
+                          <div className="bg-neutral-900/90 border border-white/20 text-neutral-300 font-bold text-[10px] uppercase px-3 py-1 rounded-full flex items-center gap-1 shadow-md">
+                            <EyeOff className="w-3 h-3" /> Nonaktif
+                          </div>
+                        )}
+                      </div>
 
                       {/* Reorder & Drag Handle */}
                       <div className="absolute top-3 right-3 flex items-center gap-0.5 bg-black/80 backdrop-blur-md border border-white/20 rounded-full px-2 py-0.5 shadow-xl z-10 select-none">
@@ -981,18 +1014,33 @@ export function AdminDashboard() {
 
                   {/* Actions Bar */}
                   <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-2">
-                    <button
-                      onClick={() => handleToggleFeatured(proj.id)}
-                      className={`text-xs px-3 py-1.5 rounded-lg border transition-colors flex items-center gap-1 ${
-                        proj.isFeatured 
-                          ? 'border-amber-500/40 text-amber-400 bg-amber-500/10' 
-                          : 'border-white/10 text-neutral-400 hover:text-white hover:bg-white/5'
-                      }`}
-                      title="Tampilkan di Safari Mockup Utama"
-                    >
-                      <Star className={`w-3.5 h-3.5 ${proj.isFeatured ? 'fill-amber-400' : ''}`} />
-                      {proj.isFeatured ? 'Featured' : 'Make Featured'}
-                    </button>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        onClick={() => handleToggleFeatured(proj.id)}
+                        className={`text-xs px-3 py-1.5 rounded-lg border transition-colors flex items-center gap-1 ${
+                          proj.isFeatured 
+                            ? 'border-amber-500/40 text-amber-400 bg-amber-500/10' 
+                            : 'border-white/10 text-neutral-400 hover:text-white hover:bg-white/5'
+                        }`}
+                        title="Tampilkan di Safari Mockup Utama"
+                      >
+                        <Star className={`w-3.5 h-3.5 ${proj.isFeatured ? 'fill-amber-400' : ''}`} />
+                        {proj.isFeatured ? 'Featured' : 'Set Featured'}
+                      </button>
+
+                      <button
+                        onClick={() => handleToggleActive(proj.id)}
+                        className={`text-xs px-3 py-1.5 rounded-lg border transition-colors flex items-center gap-1 ${
+                          proj.isActive === false
+                            ? 'border-neutral-600 text-neutral-400 bg-neutral-800/60 hover:text-white hover:border-emerald-500/40'
+                            : 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'
+                        }`}
+                        title={proj.isActive === false ? 'Klik untuk mengaktifkan kembali di web' : 'Klik untuk menonaktifkan agar tidak tampil di web'}
+                      >
+                        {proj.isActive === false ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        {proj.isActive === false ? 'Nonaktif' : 'Aktif'}
+                      </button>
+                    </div>
 
                     <div className="flex gap-2">
                       <button
@@ -1620,7 +1668,17 @@ export function AdminDashboard() {
                 />
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 space-y-2.5">
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={projectForm.isActive !== false}
+                    onChange={e => setProjectForm({...projectForm, isActive: e.target.checked})}
+                    className="w-4 h-4 rounded bg-black border-white/20 text-emerald-400 focus:ring-0"
+                  />
+                  <span className="text-xs text-neutral-300 font-medium">Aktifkan proyek (tampil di halaman publik &amp; SEO)</span>
+                </label>
+
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input
                     type="checkbox"

@@ -60,7 +60,7 @@ const DRAG_THRESHOLD = 8
 
 export function Projects({ initialProjects }: { initialProjects?: StoredProjectItem[] }) {
   const { projectsList } = usePortfolioData(initialProjects ? { projectsList: initialProjects } : undefined)
-  const projects = projectsList
+  const projects = projectsList.filter(p => p.isActive !== false)
 
   const sectionRef      = useRef<HTMLElement>(null)
   const sceneRef        = useRef<HTMLDivElement>(null)   // perspective container

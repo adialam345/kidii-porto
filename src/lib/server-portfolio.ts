@@ -66,6 +66,7 @@ export async function getServerProjects(): Promise<ProjectItem[]> {
     image: r.image || '/ponpes.webp',
     link: r.link || '',
     isFeatured: Boolean(r.is_featured),
+    isActive: r.is_active === undefined || r.is_active === null ? true : Boolean(r.is_active),
     displayOrder: r.display_order ?? 0,
   }));
 }

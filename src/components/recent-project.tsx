@@ -12,7 +12,8 @@ if (typeof window !== 'undefined') {
 
 export function SafariDemo({ initialProjects }: { initialProjects?: ProjectItem[] }) {
   const { projectsList } = usePortfolioData(initialProjects ? { projectsList: initialProjects } : undefined)
-  const featuredProject = projectsList.find(p => p.isFeatured) || projectsList[0] || {
+  const visibleProjects = projectsList.filter(p => p.isActive !== false)
+  const featuredProject = visibleProjects.find(p => p.isFeatured) || visibleProjects[0] || {
     title: 'PONPES MIFTAHUL HUDA | WEBSITE',
     description: 'Sebuah sistem informasi berbasis web menggunakan Laravel untuk manajemen lembaga pendidikan.',
     image: '/ponpes.webp',

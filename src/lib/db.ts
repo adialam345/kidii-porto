@@ -29,6 +29,7 @@ export async function initDatabase() {
         image VARCHAR(512) NOT NULL,
         link VARCHAR(512),
         is_featured TINYINT(1) DEFAULT 0,
+        is_active TINYINT(1) DEFAULT 1,
         display_order INT DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -36,6 +37,11 @@ export async function initDatabase() {
 
     try {
       await connection.query(`ALTER TABLE projects ADD COLUMN display_order INT DEFAULT 0`);
+    } catch (e) {
+      // Ignore if column already exists
+    }
+    try {
+      await connection.query(`ALTER TABLE projects ADD COLUMN is_active TINYINT(1) DEFAULT 1`);
     } catch (e) {
       // Ignore if column already exists
     }

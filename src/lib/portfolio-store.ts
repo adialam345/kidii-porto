@@ -9,6 +9,7 @@ export interface ProjectItem {
   image: string;
   link: string;
   isFeatured?: boolean;
+  isActive?: boolean;
 }
 
 export interface ProfileData {

@@ -35,10 +35,12 @@ export const GET: APIRoute = async ({ site }) => {
     ),
     '',
     '## Projects',
-    ...projects.map(
-      (proj) =>
-        `- **${proj.title}**${proj.isFeatured ? ' [Featured]' : ''}\n  ${proj.description}${proj.tags?.length ? `\n  Tech Stack: ${proj.tags.join(', ')}` : ''}${proj.link ? `\n  Link: ${proj.link}` : ''}`
-    ),
+    ...projects
+      .filter((proj) => proj.isActive !== false)
+      .map(
+        (proj) =>
+          `- **${proj.title}**${proj.isFeatured ? ' [Featured]' : ''}\n  ${proj.description}${proj.tags?.length ? `\n  Tech Stack: ${proj.tags.join(', ')}` : ''}${proj.link ? `\n  Link: ${proj.link}` : ''}`
+      ),
     '',
   ];
 
